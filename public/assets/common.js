@@ -1,16 +1,20 @@
 // ===== Site settings: change name / AdSense ID here =====
-const SITE = { name: "Stock", accent: "Scope", adsenseClient: "" /* e.g. "ca-pub-1234567890" after AdSense approval */ };
+const SITE = { name: "Tickr", accent: "Scan", adsenseClient: "" /* e.g. "ca-pub-1234567890" after AdSense approval */ };
 
+// Base URL of the site (works from / and from /stock/, /blog/ sub-folders)
+const BASE = new URL("..", document.currentScript.src).href;
 const $ = (s, el = document) => el.querySelector(s);
 const qs = new URLSearchParams(location.search);
+const slug = (t) => String(t).toUpperCase().replace(/[^A-Z0-9-]/g, "-");
+const stockUrl = (t) => `${BASE}stock/${slug(t)}.html`;
 let _stocks = null;
 async function loadStocks() {
   if (_stocks) return _stocks;
-  const r = await fetch("data/stocks.json", { cache: "no-cache" });
+  const r = await fetch(BASE + "data/stocks.json", { cache: "no-cache" });
   _stocks = await r.json();
   return _stocks;
 }
-async function loadMeta() { try { return await (await fetch("data/meta.json", { cache: "no-cache" })).json(); } catch { return {}; } }
+async function loadMeta() { try { return await (await fetch(BASE + "data/meta.json", { cache: "no-cache" })).json(); } catch { return {}; } }
 
 function fmtBig(v) {
   if (v == null) return "-";
@@ -24,13 +28,16 @@ function fmtBig(v) {
 const fmtN = (v, d = 2) => (v == null ? "-" : (+v).toFixed(d));
 const fmtP = (v) => (v == null ? "-" : `<span class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${(+v).toFixed(2)}%</span>`);
 const fmtInt = (v) => (v == null ? "-" : Math.round(v).toLocaleString("en-US"));
+// TickrScore badge (rule-based checklist, not advice)
+const scoreLabel = (v) => (v == null ? "" : v >= 70 ? "Strong" : v >= 50 ? "Fair" : "Weak");
+const fmtScore = (v) => (v == null ? '<span class="muted">-</span>' : `<span class="sc sc-${scoreLabel(v).toLowerCase()}">${v}</span>`);
 
 function header(active) {
-  const links = [["index.html", "Home"], ["screener.html", "Screener"], ["map.html", "Maps"], ["groups.html", "Groups"], ["pricing.html", "Pro"]];
+  const links = [["index.html", "Home"], ["screener.html", "Screener"], ["map.html", "Maps"], ["groups.html", "Groups"], ["blog/index.html", "Learn"], ["pricing.html", "Pro"]];
   const h = document.createElement("header");
-  h.innerHTML = `<a class="brand" href="index.html">${SITE.name}<span>${SITE.accent}</span></a>
-  <nav>${links.map(([u, t]) => `<a href="${u}" class="${active === u ? "on" : ""}">${t}</a>`).join("")}</nav>
-  <div class="search"><input id="q" placeholder="Search ticker or company" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>`;
+  h.innerHTML = `<a class="brand" href="${BASE}index.html">${SITE.name}<span>${SITE.accent}</span></a>
+  <nav>${links.map(([u, t]) => `<a href="${BASE}${u}" class="${active === u ? "on" : ""}">${t}</a>`).join("")}</nav>
+  <div class="search"><input id="q" placeholder="Search ticker or company" autocomplete="off" aria-label="Search ticker or company"><div class="sugg" id="sugg" hidden></div></div>`;
   document.body.prepend(h);
   const q = $("#q"), sg = $("#sugg");
   q.addEventListener("input", async () => {
@@ -41,11 +48,11 @@ function header(active) {
     sg.innerHTML = m.map((s) => `<div data-t="${s.t}"><b>${s.t}</b> <span class="muted">${s.n}</span></div>`).join("");
     sg.hidden = !m.length;
   });
-  sg.addEventListener("click", (e) => { const d = e.target.closest("div[data-t]"); if (d) location.href = "quote.html?t=" + d.dataset.t; });
-  q.addEventListener("keydown", (e) => { if (e.key === "Enter" && q.value.trim()) location.href = "quote.html?t=" + q.value.trim().toUpperCase(); });
-  document.title = (document.title ? document.title + " - " : "") + SITE.name + SITE.accent;
+  sg.addEventListener("click", (e) => { const d = e.target.closest("div[data-t]"); if (d) location.href = stockUrl(d.dataset.t); });
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter" && q.value.trim()) location.href = stockUrl(q.value.trim()); });
+  if (!document.title.includes(SITE.name)) document.title = (document.title ? document.title + " | " : "") + SITE.name + SITE.accent;
   const f = document.createElement("footer");
-  f.innerHTML = `Data is end-of-day and for information only, not investment advice. Sources: Nasdaq, SEC EDGAR, Yahoo Finance. <span id="upd"></span> · <a href="about.html">About & Privacy</a>`;
+  f.innerHTML = `Data is end-of-day and for information only, not investment advice. Sources: Nasdaq, SEC EDGAR, Yahoo Finance. <span id="upd"></span><br><a href="${BASE}about.html">About & Privacy</a> · <a href="${BASE}blog/index.html">Learn</a> · <a href="${BASE}pricing.html">Pro</a>`;
   document.body.append(f);
   loadMeta().then((m) => m.updated && ($("#upd").textContent = "Updated " + m.updated));
   if (SITE.adsenseClient) {
@@ -58,6 +65,29 @@ function header(active) {
     if (SITE.adsenseClient && !localStorage.getItem("pro")) {
       el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${SITE.adsenseClient}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
       (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } else el.textContent = localStorage.getItem("pro") ? "" : "Advertisement";
+    } else el.remove();
   });
+  installApp();
+}
+
+// ===== Installable web app (PWA) =====
+function installApp() {
+  if (!document.querySelector('link[rel="manifest"]')) {
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = BASE + "manifest.webmanifest"; document.head.append(l);
+    const tc = document.createElement("meta"); tc.name = "theme-color"; tc.content = "#0f1420"; document.head.append(tc);
+    const ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = BASE + "assets/icon-192.png"; document.head.append(ai);
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register(BASE + "sw.js").catch(() => {});
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone || localStorage.getItem("noInstall") > Date.now()) return;
+  const bar = document.createElement("div");
+  bar.className = "install"; bar.hidden = true;
+  bar.innerHTML = `<img src="${BASE}assets/icon-192.png" alt="" width="36" height="36"><div><b>Install ${SITE.name}${SITE.accent}</b><br><span class="muted" id="insTxt">Free app. Opens full screen, no app store.</span></div><button class="btn" id="insBtn">Install</button><button class="x" id="insX" aria-label="Close">×</button>`;
+  document.body.append(bar);
+  let ev = null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ev = e; bar.hidden = false; });
+  if (ios && !standalone) { $("#insTxt").textContent = "Tap Share, then 'Add to Home Screen'."; $("#insBtn").hidden = true; setTimeout(() => (bar.hidden = false), 4000); }
+  $("#insBtn").onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice; ev = null; bar.hidden = true; };
+  $("#insX").onclick = () => { bar.hidden = true; localStorage.setItem("noInstall", Date.now() + 7 * 864e5); };
 }

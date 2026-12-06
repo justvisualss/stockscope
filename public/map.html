@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stock Market Heat Map</title><link rel="stylesheet" href="assets/style.css">
+<title>Stock Market Heat Map: S&P 500 and All US Stocks</title><meta name="description" content="Interactive stock market heat map of 7,000 US stocks by sector and industry, sized by market cap and colored by daily change."><link rel="canonical" href="https://justvisualss.github.io/stockscope/map.html"><link rel="stylesheet" href="assets/style.css">
 <script src="assets/echarts.min.js"></script></head><body>
 <main>
   <div class="bar">
@@ -39,7 +39,7 @@ loadStocks().then((data) => {
   $("#per").innerHTML = PER.map((p, i) => `<button data-i="${i}" class="${i ? "" : "on"}">${p[0]}</button>`).join("");
   $("#per").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; per = PER[+b.dataset.i]; [...$("#per").children].forEach((x) => x.classList.toggle("on", x === b)); draw(data); };
   $("#uni").onchange = (e) => { N = +e.target.value; draw(data); };
-  chart.on("click", (p) => p.data && p.data.n && (location.href = "quote.html?t=" + p.data.name));
+  chart.on("click", (p) => p.data && p.data.n && (location.href = stockUrl(p.data.name)));
   draw(data);
 });
 </script></body></html>

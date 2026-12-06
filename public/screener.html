@@ -1,25 +1,33 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stock Screener</title><meta name="description" content="Free stock screener with 70+ filters: valuation, growth, margins, performance, RSI, moving averages and more.">
+<title>Free Stock Screener for Mobile: 70+ Filters & TickrScore</title><meta name="description" content="Mobile-first free stock screener: results first, 70+ filters, 20+ ready-made combo screens and a transparent 10-point TickrScore for every US stock.">
+<link rel="canonical" href="https://justvisualss.github.io/stockscope/screener.html">
 <link rel="stylesheet" href="assets/style.css"></head><body>
 <main>
+  <div class="rbar">
+    <div><b id="count" class="cnt">…</b> <span class="muted">stocks match</span></div>
+    <button class="btn" id="fbtn">Filters <span id="fn" class="pill" hidden></span></button>
+  </div>
+  <div class="bar2">
+    <select id="signal" aria-label="Ready-made screen"></select>
+    <select id="order" aria-label="Sort by"></select>
+    <select id="dir" aria-label="Sort direction"><option value="-1">High→Low</option><option value="1">Low→High</option></select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="tabs" id="vtabs"></div>
+  <div id="cards" class="rcards"></div>
+  <div class="panel tblwrap"><table class="grid" id="tbl"></table></div>
+  <div class="pager" id="pager"></div>
   <div class="ad"></div>
-  <div class="panel">
-    <div class="bar">
-      <label>Signal <select id="signal"></select></label>
-      <label>Order <select id="order"></select></label>
-      <select id="dir"><option value="1">Asc</option><option value="-1">Desc</option></select>
-      <input id="tick" placeholder="Tickers (AAPL, MSFT)" style="background:#0f1522;color:#fff;border:1px solid #263048;padding:4px;width:200px">
-      <button class="btn ghost" id="reset">Reset filters</button>
-      <button class="btn ghost" id="csv">Export CSV</button>
-      <span class="muted" id="count"></span>
+  <div id="fpanel" class="fpanel panel" aria-label="Filters">
+    <div class="fhead"><b>Filters</b>
+      <input id="tick" placeholder="Tickers: AAPL, MSFT" aria-label="Tickers">
+      <button class="btn ghost" id="reset">Reset</button>
+      <button class="btn ghost" id="csv">CSV</button>
+      <button class="btn" id="fdone">Show results</button>
     </div>
     <div class="tabs" id="ftabs"></div>
     <div class="filters" id="filters"></div>
   </div>
-  <div class="tabs" id="vtabs"></div>
-  <div class="panel" style="overflow:auto"><table class="grid" id="tbl"></table></div>
-  <div class="pager" id="pager"></div>
-  <div class="ad"></div>
 </main>
 <script src="assets/common.js"></script><script src="assets/filters.js"></script>
 <script>
@@ -36,6 +44,7 @@ function sync() {
   history.replaceState(null, "", "?" + p.toString());
 }
 
+if (state.s && !qs.get("o") && SIGNALS[state.s] && SIGNALS[state.s][2]) { state.o = SIGNALS[state.s][2]; state.d = SIGNALS[state.s][3]; }
 loadStocks().then((data) => {
   const cats = {};
   FILTERS.filter((f) => f.cat).forEach((f) => (cats[f.id] = [...new Set(data.map((s) => s[f.field]).filter(Boolean))].sort()));
@@ -50,7 +59,7 @@ loadStocks().then((data) => {
     }).join("");
   }
   drawFilters();
-  $("#filters").onchange = (e) => { const s = e.target; state.f[s.dataset.id] = s.value; s.classList.toggle("set", s.value !== ""); state.p = 1; run(); };
+  $("#filters").onchange = (e) => { const s = e.target; state.f[s.dataset.id] = s.value; s.classList.toggle("set", s.value !== ""); state.p = 1; run(); $("#fdone").textContent = `Show ${rows.length.toLocaleString()} results`; };
   $("#signal").innerHTML = Object.entries(SIGNALS).map(([k, v]) => `<option value="${k}" ${k === state.s ? "selected" : ""}>${v[0]}</option>`).join("");
   $("#signal").onchange = (e) => { state.s = e.target.value; const sg = SIGNALS[state.s]; if (sg[2]) { state.o = sg[2]; state.d = sg[3]; } state.p = 1; drawOrder(); run(); };
   const allCols = {}; Object.values(VIEWS).flat().forEach(([h, f]) => (allCols[f] = h));
@@ -78,11 +87,32 @@ loadStocks().then((data) => {
     rows = data.filter((s) => preds.every((p) => p(s)));
     const o = state.o, d = state.d;
     rows.sort((a, b) => { const x = a[o], y = b[o]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * d; });
-    $("#count").textContent = `${rows.length.toLocaleString()} stocks`;
+    $("#count").textContent = rows.length.toLocaleString(); drawChips();
     draw(); sync();
   }
+  const mobile = matchMedia("(max-width: 760px)");
+  mobile.onchange = () => draw();
+  function drawChips() {
+    const act = Object.entries(state.f).filter(([, v]) => v !== "");
+    const ch = act.map(([id, v]) => { const f = FILTERS.find((x) => x.id === id); return f ? `<button data-id="${id}">${f.label}: ${f.cat ? v : f.opts[+v][0]} ×</button>` : ""; });
+    if (state.s) ch.unshift(`<button data-s="1">${SIGNALS[state.s][0]} ×</button>`);
+    if (state.tk) ch.unshift(`<button data-tk="1">${state.tk} ×</button>`);
+    $("#chips").innerHTML = ch.join("");
+    const n = ch.length; $("#fn").hidden = !n; $("#fn").textContent = n;
+  }
+  $("#chips").onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.id) state.f[b.dataset.id] = ""; if (b.dataset.s) { state.s = ""; $("#signal").value = ""; } if (b.dataset.tk) { state.tk = ""; $("#tick").value = ""; }
+    drawFilters(); state.p = 1; run(); };
+  const fp = $("#fpanel");
+  $("#fbtn").onclick = () => { fp.classList.add("open"); document.body.classList.add("lock"); };
+  $("#fdone").onclick = () => { fp.classList.remove("open"); document.body.classList.remove("lock"); scrollTo(0, 0); };
   function draw() {
     const cols = VIEWS[state.v], start = (state.p - 1) * PAGE;
+    const key = cols.filter(([, f]) => !["t", "n", "sec", "ind", "cty", "price", "chg", "sc"].includes(f)).slice(0, 4);
+    $("#cards").innerHTML = mobile.matches ? rows.slice(start, start + PAGE).map((s) => `<a class="rc" href="${stockUrl(s.t)}">
+      <div class="r1"><b class="tk">${s.t}</b>${fmtScore(s.sc)}<span class="px">${fmtN(s.price)}</span>${fmtP(s.chg)}</div>
+      <div class="r2">${s.n || ""}<span class="muted"> · ${s.sec || ""}</span></div>
+      <div class="r3">${key.map(([h, f, fn]) => `<span><i>${h}</i> ${fn ? fn(s[f]) : s[f] ?? "-"}</span>`).join("")}</div></a>`).join("") || '<p class="muted">No stocks match. Remove a filter.</p>' : "";
     $("#tbl").innerHTML = `<thead><tr><th>No.</th>${cols.map(([h, f]) => `<th data-f="${f}" class="${STR.has(f) ? "l" : ""}">${h}${state.o === f ? (state.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>` +
       rows.slice(start, start + PAGE).map((s, i) => `<tr><td>${start + i + 1}</td>${cols.map(([, f, fn]) => `<td class="${STR.has(f) ? "l" : ""}">${fn ? fn(f === "t" ? s : s[f]) : s[f] ?? "-"}</td>`).join("")}</tr>`).join("") + "</tbody>";
     const pages = Math.max(1, Math.ceil(rows.length / PAGE));

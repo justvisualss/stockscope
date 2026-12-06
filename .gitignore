@@ -2,3 +2,9 @@ public/data/history/
 public/data/stocks.json
 public/data/meta.json
 __pycache__/
+
+public/stock/
+public/blog/
+public/sitemap.xml
+public/robots.txt
+public/CNAME

@@ -11,6 +11,8 @@ const hiOpts = (f) => [R("New High (0-1% below)", -1, null), R("0-3% below High"
 const loOpts = () => [R("New Low (0-1% above)", null, 1), R("0-3% above Low", null, 3), R("0-5% above Low", null, 5), R("0-10% above Low", null, 10), R("10%+ above Low", 10, null), R("20%+ above Low", 20, null), R("50%+ above Low", 50, null), R("100%+ above Low", 100, null)];
 
 const FILTERS = [
+  // TickrScore (rule-based 10-point checklist)
+  { id: "score", tab: "Descriptive", label: "TickrScore", field: "sc", opts: [R("Strong (70+)", 70, null), R("Fair (50-69)", 50, 70), R("Weak (<50)", null, 50), R("80+", 80, null), R("90+", 90, null)] },
   // Descriptive
   { id: "exch", tab: "Descriptive", label: "Exchange", field: "ex", cat: true },
   { id: "sec", tab: "Descriptive", label: "Sector", field: "sec", cat: true },
@@ -89,12 +91,24 @@ const SIGNALS = {
   gapup: ["Gap Up", (s) => s.gap >= 2, "gap", -1],
   gapdown: ["Gap Down", (s) => s.gap <= -2, "gap", 1],
   golden: ["Above SMA50 & SMA200", (s) => s.sma50 > 0 && s.sma200 > 0, "mcap", -1],
+  // ---- TickrScan combo screens (several filters combined) ----
+  topscore: ["★ Top TickrScore", (s) => s.sc >= 80 && s.mcap > 3e8, "sc", -1],
+  qualityfair: ["★ Quality at a Fair Price", (s) => s.roe > 15 && s.nm > 10 && s.pe > 0 && s.pe < 22 && s.ltde < 1, "sc", -1],
+  growthmom: ["★ Growth + Momentum", (s) => s.epsG > 20 && s.revG > 15 && s.sma50 > 0 && s.sma200 > 0, "pM", -1],
+  oversoldq: ["★ Oversold Quality", (s) => s.roe > 15 && s.nm > 10 && s.rsi != null && s.rsi < 35, "rsi", 1],
+  pullback: ["★ Pullback in Uptrend", (s) => s.sma200 > 5 && s.sma20 < 0 && s.rsi >= 35 && s.rsi <= 50, "sc", -1],
+  breakout: ["★ Breakout Watch", (s) => s.h52 >= -3 && s.relv >= 1.5 && s.sma50 > 0, "relv", -1],
+  divsafe: ["★ Safe Dividend", (s) => s.dy >= 3 && s.payout > 0 && s.payout < 70 && s.cr > 1 && s.epsG > 0, "dy", -1],
+  cashmach: ["★ Cash Machines", (s) => s.pfcf > 0 && s.pfcf < 15 && s.om > 20, "pfcf", 1],
+  compound: ["★ Low-Debt Compounders", (s) => s.ltde < 0.3 && s.roic > 15 && s.revG3 > 8, "roic", -1],
+  turnaround: ["★ Turnaround", (s) => s.pY < -20 && s.pQ > 15 && s.sma50 > 0, "pQ", -1],
+  pennyq: ["★ Under $10 with Profits", (s) => s.price < 10 && s.price > 1 && s.nm > 5 && s.epsG > 0, "sc", -1],
 };
 
 // Result views (columns): [header, field, formatter]
-const L = (s) => `<a href="quote.html?t=${s.t}"><b>${s.t}</b></a>`;
+const L = (s) => `<a href="${stockUrl(s.t)}"><b>${s.t}</b></a>`;
 const VIEWS = {
-  Overview: [["Ticker", "t", L], ["Company", "n"], ["Sector", "sec"], ["Industry", "ind"], ["Country", "cty"], ["Market Cap", "mcap", fmtBig], ["P/E", "pe", fmtN], ["Price", "price", fmtN], ["Change", "chg", fmtP], ["Volume", "vol", fmtInt]],
+  Overview: [["Ticker", "t", L], ["Company", "n"], ["Score", "sc", fmtScore], ["Sector", "sec"], ["Industry", "ind"], ["Country", "cty"], ["Market Cap", "mcap", fmtBig], ["P/E", "pe", fmtN], ["Price", "price", fmtN], ["Change", "chg", fmtP], ["Volume", "vol", fmtInt]],
   Valuation: [["Ticker", "t", L], ["Company", "n"], ["Sector", "sec"], ["Market Cap", "mcap", fmtBig], ["P/E", "pe", fmtN], ["P/S", "ps", fmtN], ["P/B", "pb", fmtN], ["P/C", "pc", fmtN], ["P/FCF", "pfcf", fmtN], ["EPS", "eps", fmtN], ["EPS gr.", "epsG", fmtP], ["Sales gr.", "revG", fmtP], ["Price", "price", fmtN], ["Change", "chg", fmtP]],
   Financial: [["Ticker", "t", L], ["Company", "n"], ["Sector", "sec"], ["Market Cap", "mcap", fmtBig], ["Div Yield", "dy", fmtP], ["ROA", "roa", fmtP], ["ROE", "roe", fmtP], ["ROIC", "roic", fmtP], ["Curr R", "cr", fmtN], ["Quick R", "qr", fmtN], ["LTDebt/Eq", "ltde", fmtN], ["Gross M", "gm", fmtP], ["Oper M", "om", fmtP], ["Profit M", "nm", fmtP], ["Price", "price", fmtN]],
   Performance: [["Ticker", "t", L], ["Company", "n"], ["Sector", "sec"], ["Perf Week", "pW", fmtP], ["Perf Month", "pM", fmtP], ["Perf Quart", "pQ", fmtP], ["Perf Half", "pH", fmtP], ["Perf Year", "pY", fmtP], ["Perf YTD", "pYTD", fmtP], ["Volat W", "volW", fmtP], ["Volat M", "volM", fmtP], ["Rel Volume", "relv", fmtN], ["Avg Volume", "avgv", fmtBig], ["Price", "price", fmtN], ["Change", "chg", fmtP]],

@@ -227,6 +227,31 @@ def derive(s, f):
     return out
 
 
+# TickrScore: transparent 10-rule checklist (no AI, no paid API). Not investment advice.
+SCORE_RULES = [
+    ("val", "P/E between 0 and 25", lambda s: s.get("pe") is not None and 0 < s["pe"] <= 25, "pe"),
+    ("val", "Price/FCF between 0 and 25", lambda s: s.get("pfcf") is not None and 0 < s["pfcf"] <= 25, "pfcf"),
+    ("gro", "EPS growth over 10% (last FY)", lambda s: s.get("epsG") is not None and s["epsG"] > 10, "epsG"),
+    ("gro", "Sales growth over 5% (last FY)", lambda s: s.get("revG") is not None and s["revG"] > 5, "revG"),
+    ("pro", "Return on equity over 15%", lambda s: s.get("roe") is not None and s["roe"] > 15, "roe"),
+    ("pro", "Net margin over 10%", lambda s: s.get("nm") is not None and s["nm"] > 10, "nm"),
+    ("hea", "Current ratio over 1.2", lambda s: s.get("cr") is not None and s["cr"] > 1.2, "cr"),
+    ("hea", "LT debt/equity under 1", lambda s: s.get("ltde") is not None and 0 <= s["ltde"] < 1, "ltde"),
+    ("mom", "Price above 200-day SMA", lambda s: s.get("sma200") is not None and s["sma200"] > 0, "sma200"),
+    ("mom", "RSI(14) between 35 and 70", lambda s: s.get("rsi") is not None and 35 <= s["rsi"] <= 70, "rsi"),
+]
+
+
+def score(s):
+    have = [(g, ok(s)) for g, _, ok, f in SCORE_RULES if s.get(f) is not None]
+    if len(have) < 6:
+        return {}
+    passed = sum(1 for _, x in have if x)
+    out = {"sc": round(100 * passed / len(have)), "scn": f"{passed}/{len(have)}"}
+    out["scb"] = "".join("1" if (s.get(f) is not None and ok(s)) else ("0" if s.get(f) is not None else "-") for g, _, ok, f in SCORE_RULES)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--min-mcap", type=float, default=0)
@@ -268,6 +293,7 @@ def main():
             s.update({k: v for k, v in derive(s, fund_for(cik, by, years, shares)).items() if v is not None})
         if s.get("price") and s.get("mcap") is None and s.get("shares"):
             s["mcap"] = s["price"] * s["shares"]
+        s.update(score(s))
         rows.append({k: v for k, v in s.items() if v not in (None, "")})
     json.dump(rows, open(os.path.join(OUT, "stocks.json"), "w"), separators=(",", ":"))
     json.dump({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "count": len(rows)}, open(os.path.join(OUT, "meta.json"), "w"))

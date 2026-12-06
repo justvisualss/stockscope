@@ -1,8 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Free Stock Screener, Heat Maps & Charts</title><meta name="description" content="Free stock screener, market heat map, charts and fundamentals for US stocks.">
+<title>TickrScan: Free Mobile Stock Screener, Heat Map & Charts</title><meta name="description" content="The stock screener built for your phone. Results first, 70+ filters, ready-made combo screens and a 10-point TickrScore for 7,000 US stocks. Free.">
+<link rel="canonical" href="https://justvisualss.github.io/stockscope/">
+<meta property="og:title" content="TickrScan: the stock screener built for your phone"><meta property="og:description" content="Results first, 70+ filters, combo screens and TickrScore for 7,000 US stocks. Free.">
+<meta property="og:type" content="website"><meta property="og:image" content="https://justvisualss.github.io/stockscope/assets/icon-512.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"TickrScan","url":"https://justvisualss.github.io/stockscope/","potentialAction":{"@type":"SearchAction","target":"https://justvisualss.github.io/stockscope/screener.html?tk={q}","query-input":"required name=q"}}</script>
 <link rel="stylesheet" href="assets/style.css"></head><body>
 <main>
-  <div class="ad"></div>
+  <section class="hero">
+    <h1>The stock screener built for your phone</h1>
+    <p>Other screeners squeeze a giant desktop table onto a small screen. TickrScan shows your results first, as clear cards, with filters one tap away. Free for 7,000 US stocks.</p>
+    <a class="btn" href="screener.html" style="font-size:15px;padding:10px 18px">Open the screener</a>
+  </section>
+  <div class="feat">
+    <div class="star"><b>📱 Mobile-first</b>Results on top, big tap targets, no pinch-zoom. Install it like an app.</div>
+    <div><b>✅ TickrScore</b>A clear 10-point checklist on value, growth, profit, debt and trend for every stock.</div>
+    <div><b>★ Combo screens</b>Ready-made screens that mix several filters, like Oversold Quality or Safe Dividend.</div>
+    <div><b>🗺 Heat map & charts</b>Market map, candlestick charts with moving averages, peers and fundamentals.</div>
+  </div>
+  <div class="panel"><b>Try a combo screen</b><div class="combos" id="combos" style="margin-top:8px"></div></div>
   <div class="cards" id="idx"></div>
   <div class="cards" style="margin-top:12px">
     <div class="panel"><b>Top Gainers</b> <a href="screener.html?s=gainers" class="muted">more</a><table class="grid mini" id="g"></table></div>
@@ -16,10 +31,11 @@
   </div>
   <div class="ad"></div>
 </main>
-<script src="assets/common.js"></script>
+<script src="assets/common.js"></script><script src="assets/filters.js"></script>
 <script>
 header("index.html");
-const row = (s, f = "chg", fn = fmtP) => `<tr><td><a href="quote.html?t=${s.t}"><b>${s.t}</b></a></td><td>${fmtN(s.price)}</td><td>${fn(s[f])}</td><td>${fmtBig(s.vol)}</td></tr>`;
+$("#combos").innerHTML = Object.entries(SIGNALS).filter(([, v]) => v[0].startsWith("★")).map(([k, v]) => `<a href="screener.html?s=${k}">${v[0].slice(2)}</a>`).join("");
+const row = (s, f = "chg", fn = fmtP) => `<tr><td><a href="${stockUrl(s.t)}"><b>${s.t}</b></a></td><td>${fmtN(s.price)}</td><td>${fn(s[f])}</td><td>${fmtBig(s.vol)}</td></tr>`;
 const head = (x = "Change") => `<tr><th>Ticker</th><th>Last</th><th>${x}</th><th>Volume</th></tr>`;
 loadStocks().then((d) => {
   const liq = d.filter((s) => s.mcap > 3e8 && s.avgv > 2e5 && s.price > 2);
@@ -33,7 +49,7 @@ loadStocks().then((d) => {
   $("#sec").innerHTML = "<tr><th>Sector</th><th>Change</th></tr>" + Object.entries(g).map(([k, [a, b]]) => [k, a / b]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td><a href="screener.html?f=sec_${encodeURIComponent(k)}">${k}</a></td><td>${fmtP(v)}</td></tr>`).join("");
   fetch("data/history/SPY.json").then((r) => r.json()).then((h) => {
     const last = h[h.length - 1], prev = h[h.length - 2], c = (last[4] / prev[4] - 1) * 100;
-    $("#idx").innerHTML = `<div class="panel"><b>S&amp;P 500 (SPY)</b><div style="font-size:22px;font-weight:800">${fmtN(last[4])} ${fmtP(c)}</div><a href="quote.html?t=SPY">Chart</a> · <a href="map.html">Market map</a> · <a href="screener.html">Screener</a></div>`;
+    $("#idx").innerHTML = `<div class="panel"><b>S&amp;P 500 (SPY)</b><div style="font-size:22px;font-weight:800">${fmtN(last[4])} ${fmtP(c)}</div><a href="map.html">Market map</a> · <a href="screener.html">Screener</a></div>`;
   }).catch(() => {});
 });
 </script></body></html>
