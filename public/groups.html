@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sector & Industry Performance</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<main>
+  <div class="ad"></div>
+  <div class="bar"><div class="tabs" id="grp" style="margin:0"><button data-g="sec" class="on">Sector</button><button data-g="ind">Industry</button><button data-g="cty">Country</button></div></div>
+  <div class="panel" style="overflow:auto"><table class="grid" id="tbl"></table></div>
+</main>
+<script src="assets/common.js"></script>
+<script>
+header("groups.html");
+let G = "sec", O = "mcap", D = -1;
+const COLS = [["Name", "name"], ["Stocks", "count"], ["Market Cap", "mcap", fmtBig], ["P/E", "pe", fmtN], ["Fwd Div %", "dy", fmtP], ["Perf Week", "pW", fmtP], ["Perf Month", "pM", fmtP], ["Perf Quart", "pQ", fmtP], ["Perf Half", "pH", fmtP], ["Perf Year", "pY", fmtP], ["Perf YTD", "pYTD", fmtP], ["Change", "chg", fmtP], ["Volume", "vol", fmtBig]];
+loadStocks().then((data) => {
+  function draw() {
+    const g = {};
+    data.forEach((s) => { const k = s[G]; if (!k || !s.mcap) return; (g[k] ??= []).push(s); });
+    const rows = Object.entries(g).map(([name, l]) => {
+      const cap = l.reduce((a, s) => a + s.mcap, 0), w = (f) => { let t = 0, c = 0; l.forEach((s) => { if (s[f] != null) { t += s[f] * s.mcap; c += s.mcap; } }); return c ? t / c : null; };
+      const earn = l.reduce((a, s) => a + (s.pe > 0 ? s.mcap / s.pe : 0), 0);
+      return { name, count: l.length, mcap: cap, pe: earn ? cap / earn : null, dy: w("dy"), pW: w("pW"), pM: w("pM"), pQ: w("pQ"), pH: w("pH"), pY: w("pY"), pYTD: w("pYTD"), chg: w("chg"), vol: l.reduce((a, s) => a + (s.vol || 0), 0) };
+    }).sort((a, b) => (typeof a[O] === "string" ? a[O].localeCompare(b[O]) : (a[O] ?? -1e18) - (b[O] ?? -1e18)) * D);
+    const link = (n) => `<a href="screener.html?f=${G}_${encodeURIComponent(n)}">${n}</a>`;
+    $("#tbl").innerHTML = `<thead><tr><th>No.</th>${COLS.map(([h, f]) => `<th data-f="${f}">${h}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map((r, i) => `<tr><td>${i + 1}</td>${COLS.map(([, f, fn]) => `<td>${f === "name" ? link(r.name) : fn ? fn(r[f]) : r[f]}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  }
+  $("#grp").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; G = b.dataset.g; [...$("#grp").children].forEach((x) => x.classList.toggle("on", x === b)); draw(); };
+  $("#tbl").onclick = (e) => { const th = e.target.closest("th[data-f]"); if (!th) return; D = O === th.dataset.f ? -D : -1; O = th.dataset.f; draw(); };
+  draw();
+});
+</script></body></html>

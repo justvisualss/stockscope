@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pro</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<main style="max-width:900px">
+  <h1>Go Pro</h1>
+  <div class="cards">
+    <div class="panel"><h2>Free</h2><p>Full screener, 70+ filters, heat maps, charts, fundamentals. Supported by ads.</p><h3>$0</h3></div>
+    <div class="panel"><h2>Pro <span class="pro">PRO</span></h2><p>No ads · CSV export of every view · saved screens · email alerts (coming soon) · support the site.</p><h3>$4.99 / month</h3>
+      <a class="btn" id="buy" href="#">Upgrade</a><p class="muted" style="font-size:11px">Payment link is set up by the site owner (Gumroad / Lemon Squeezy / Buy Me a Coffee).</p></div>
+  </div>
+</main>
+<script src="assets/common.js"></script>
+<script>header("pricing.html"); const PAY_LINK = ""; if (PAY_LINK) $("#buy").href = PAY_LINK; else $("#buy").onclick = (e) => { e.preventDefault(); alert("Pro is coming soon."); };</script>
+</body></html>

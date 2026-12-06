@@ -1,0 +1,40 @@
+name: Update data and deploy
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # 22:30 UTC, after US market close (Mon-Fri)
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build data (free sources)
+        env:
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT || 'StockScreener contact@example.com' }}
+        run: python scripts/build_data.py --workers 8
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

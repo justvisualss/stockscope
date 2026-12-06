@@ -1,0 +1,4 @@
+public/data/history/
+public/data/stocks.json
+public/data/meta.json
+__pycache__/

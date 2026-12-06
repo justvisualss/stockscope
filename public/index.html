@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Stock Screener, Heat Maps & Charts</title><meta name="description" content="Free stock screener, market heat map, charts and fundamentals for US stocks.">
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<main>
+  <div class="ad"></div>
+  <div class="cards" id="idx"></div>
+  <div class="cards" style="margin-top:12px">
+    <div class="panel"><b>Top Gainers</b> <a href="screener.html?s=gainers" class="muted">more</a><table class="grid mini" id="g"></table></div>
+    <div class="panel"><b>Top Losers</b> <a href="screener.html?s=losers" class="muted">more</a><table class="grid mini" id="l"></table></div>
+    <div class="panel"><b>Unusual Volume</b> <a href="screener.html?s=unusual" class="muted">more</a><table class="grid mini" id="u"></table></div>
+  </div>
+  <div class="cards">
+    <div class="panel"><b>New 52-Week Highs</b> <a href="screener.html?s=newhigh" class="muted">more</a><table class="grid mini" id="h"></table></div>
+    <div class="panel"><b>Oversold (RSI &lt; 30)</b> <a href="screener.html?s=oversold" class="muted">more</a><table class="grid mini" id="o"></table></div>
+    <div class="panel"><b>Sectors Today</b> <a href="groups.html" class="muted">more</a><table class="grid mini" id="sec"></table></div>
+  </div>
+  <div class="ad"></div>
+</main>
+<script src="assets/common.js"></script>
+<script>
+header("index.html");
+const row = (s, f = "chg", fn = fmtP) => `<tr><td><a href="quote.html?t=${s.t}"><b>${s.t}</b></a></td><td>${fmtN(s.price)}</td><td>${fn(s[f])}</td><td>${fmtBig(s.vol)}</td></tr>`;
+const head = (x = "Change") => `<tr><th>Ticker</th><th>Last</th><th>${x}</th><th>Volume</th></tr>`;
+loadStocks().then((d) => {
+  const liq = d.filter((s) => s.mcap > 3e8 && s.avgv > 2e5 && s.price > 2);
+  const top = (arr, f, dir, n = 10) => arr.filter((s) => s[f] != null).sort((a, b) => (b[f] - a[f]) * dir).slice(0, n);
+  $("#g").innerHTML = head() + top(liq, "chg", 1).map((s) => row(s)).join("");
+  $("#l").innerHTML = head() + top(liq, "chg", -1).map((s) => row(s)).join("");
+  $("#u").innerHTML = head("Rel Vol") + top(liq, "relv", 1).map((s) => row(s, "relv", (v) => fmtN(v) + "x")).join("");
+  $("#h").innerHTML = head() + liq.filter((s) => s.h52 >= -0.5).sort((a, b) => b.mcap - a.mcap).slice(0, 10).map((s) => row(s)).join("");
+  $("#o").innerHTML = head("RSI") + liq.filter((s) => s.rsi != null && s.rsi < 30).sort((a, b) => a.rsi - b.rsi).slice(0, 10).map((s) => row(s, "rsi", (v) => fmtN(v, 1))).join("");
+  const g = {}; d.forEach((s) => { if (s.sec && s.mcap && s.chg != null) { const x = (g[s.sec] ??= [0, 0]); x[0] += s.chg * s.mcap; x[1] += s.mcap; } });
+  $("#sec").innerHTML = "<tr><th>Sector</th><th>Change</th></tr>" + Object.entries(g).map(([k, [a, b]]) => [k, a / b]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td><a href="screener.html?f=sec_${encodeURIComponent(k)}">${k}</a></td><td>${fmtP(v)}</td></tr>`).join("");
+  fetch("data/history/SPY.json").then((r) => r.json()).then((h) => {
+    const last = h[h.length - 1], prev = h[h.length - 2], c = (last[4] / prev[4] - 1) * 100;
+    $("#idx").innerHTML = `<div class="panel"><b>S&amp;P 500 (SPY)</b><div style="font-size:22px;font-weight:800">${fmtN(last[4])} ${fmtP(c)}</div><a href="quote.html?t=SPY">Chart</a> · <a href="map.html">Market map</a> · <a href="screener.html">Screener</a></div>`;
+  }).catch(() => {});
+});
+</script></body></html>

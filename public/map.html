@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Market Heat Map</title><link rel="stylesheet" href="assets/style.css">
+<script src="assets/echarts.min.js"></script></head><body>
+<main>
+  <div class="bar">
+    <div class="tabs" id="per" style="margin:0"></div>
+    <label>Universe <select id="uni"><option value="500">Top 500</option><option value="1000">Top 1000</option><option value="2000">Top 2000</option></select></label>
+  </div>
+  <div id="map" class="panel" style="padding:0"></div>
+  <div class="ad"></div>
+</main>
+<script src="assets/common.js"></script>
+<script>
+header("map.html");
+const PER = [["1 Day", "chg", 3], ["1 Week", "pW", 6], ["1 Month", "pM", 10], ["3 Months", "pQ", 20], ["6 Months", "pH", 30], ["1 Year", "pY", 40], ["YTD", "pYTD", 30]];
+let per = PER[0], N = 500, chart = echarts.init($("#map"), null, { renderer: "canvas" });
+addEventListener("resize", () => chart.resize());
+function color(v, max) {
+  if (v == null) return "#414554";
+  const k = Math.max(-1, Math.min(1, v / max));
+  const neutral = [65, 69, 84], up = [48, 204, 90], dn = [246, 53, 56];
+  const c = k >= 0 ? up : dn, a = Math.abs(k);
+  return `rgb(${neutral.map((n, i) => Math.round(n + (c[i] - n) * a)).join(",")})`;
+}
+function draw(data) {
+  const top = data.filter((s) => s.mcap && s.sec).sort((a, b) => b.mcap - a.mcap).slice(0, N);
+  const tree = {};
+  top.forEach((s) => { ((tree[s.sec] ??= {})[s.ind || "Other"] ??= []).push(s); });
+  const series = Object.entries(tree).map(([sec, inds]) => ({ name: sec, children: Object.entries(inds).map(([ind, list]) => ({ name: ind, children: list.map((s) => ({ name: s.t, value: s.mcap, v: s[per[1]], n: s.n, itemStyle: { color: color(s[per[1]], per[2]) } })) })) }));
+  chart.setOption({
+    tooltip: { formatter: (p) => p.data && p.data.n ? `<b>${p.data.name}</b> ${p.data.n}<br>${per[0]}: ${p.data.v == null ? "-" : p.data.v.toFixed(2) + "%"}<br>Mkt Cap: ${fmtBig(p.data.value)}` : p.name },
+    series: [{ type: "treemap", data: series, roam: false, nodeClick: false, breadcrumb: { show: false }, width: "100%", height: "100%", top: 0, left: 0,
+      label: { show: true, formatter: (p) => p.data.v == null ? p.name : `${p.name}\n${p.data.v > 0 ? "+" : ""}${p.data.v.toFixed(2)}%`, color: "#fff", fontWeight: "bold" },
+      upperLabel: { show: true, height: 16, color: "#ddd", backgroundColor: "#262931", fontSize: 11 },
+      levels: [{ itemStyle: { borderColor: "#0f1420", borderWidth: 3, gapWidth: 3 } }, { itemStyle: { borderColor: "#262931", borderWidth: 2, gapWidth: 1 } }, { itemStyle: { borderColor: "#262931", borderWidth: 1, gapWidth: 0 } }] }],
+  }, true);
+}
+loadStocks().then((data) => {
+  $("#per").innerHTML = PER.map((p, i) => `<button data-i="${i}" class="${i ? "" : "on"}">${p[0]}</button>`).join("");
+  $("#per").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; per = PER[+b.dataset.i]; [...$("#per").children].forEach((x) => x.classList.toggle("on", x === b)); draw(data); };
+  $("#uni").onchange = (e) => { N = +e.target.value; draw(data); };
+  chart.on("click", (p) => p.data && p.data.n && (location.href = "quote.html?t=" + p.data.name));
+  draw(data);
+});
+</script></body></html>

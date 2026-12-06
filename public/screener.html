@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Screener</title><meta name="description" content="Free stock screener with 70+ filters: valuation, growth, margins, performance, RSI, moving averages and more.">
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<main>
+  <div class="ad"></div>
+  <div class="panel">
+    <div class="bar">
+      <label>Signal <select id="signal"></select></label>
+      <label>Order <select id="order"></select></label>
+      <select id="dir"><option value="1">Asc</option><option value="-1">Desc</option></select>
+      <input id="tick" placeholder="Tickers (AAPL, MSFT)" style="background:#0f1522;color:#fff;border:1px solid #263048;padding:4px;width:200px">
+      <button class="btn ghost" id="reset">Reset filters</button>
+      <button class="btn ghost" id="csv">Export CSV</button>
+      <span class="muted" id="count"></span>
+    </div>
+    <div class="tabs" id="ftabs"></div>
+    <div class="filters" id="filters"></div>
+  </div>
+  <div class="tabs" id="vtabs"></div>
+  <div class="panel" style="overflow:auto"><table class="grid" id="tbl"></table></div>
+  <div class="pager" id="pager"></div>
+  <div class="ad"></div>
+</main>
+<script src="assets/common.js"></script><script src="assets/filters.js"></script>
+<script>
+header("screener.html");
+const PAGE = 50; const STR = new Set(["t","n","sec","ind","cty","ex"]);
+let state = { f: {}, s: qs.get("s") || "", o: qs.get("o") || "mcap", d: +(qs.get("d") || -1), v: qs.get("v") || "Overview", ft: "All", p: 1, tk: qs.get("tk") || "" };
+(qs.get("f") || "").split(",").filter(Boolean).forEach((x) => { const i = x.indexOf("_"); state.f[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); });
+
+function sync() {
+  const p = new URLSearchParams();
+  const f = Object.entries(state.f).filter(([, v]) => v !== "").map(([k, v]) => k + "_" + encodeURIComponent(v)).join(",");
+  if (f) p.set("f", f); if (state.s) p.set("s", state.s); if (state.v !== "Overview") p.set("v", state.v);
+  if (state.o !== "mcap") p.set("o", state.o); if (state.d !== -1) p.set("d", state.d); if (state.tk) p.set("tk", state.tk);
+  history.replaceState(null, "", "?" + p.toString());
+}
+
+loadStocks().then((data) => {
+  const cats = {};
+  FILTERS.filter((f) => f.cat).forEach((f) => (cats[f.id] = [...new Set(data.map((s) => s[f.field]).filter(Boolean))].sort()));
+  const tabs = ["Descriptive", "Fundamental", "Technical", "All"];
+  $("#ftabs").innerHTML = tabs.map((t) => `<button data-t="${t}" class="${t === state.ft ? "on" : ""}">${t}</button>`).join("");
+  $("#ftabs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.ft = b.dataset.t; [...$("#ftabs").children].forEach((x) => x.classList.toggle("on", x === b)); drawFilters(); };
+  function drawFilters() {
+    $("#filters").innerHTML = FILTERS.filter((f) => state.ft === "All" || f.tab === state.ft).map((f) => {
+      const opts = f.cat ? cats[f.id].map((c) => [c, c]) : f.opts.map((o, i) => [o[0], String(i)]);
+      const cur = state.f[f.id] ?? "";
+      return `<label>${f.label}<select data-id="${f.id}" class="${cur !== "" ? "set" : ""}"><option value="">Any</option>${opts.map(([l, v]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
+    }).join("");
+  }
+  drawFilters();
+  $("#filters").onchange = (e) => { const s = e.target; state.f[s.dataset.id] = s.value; s.classList.toggle("set", s.value !== ""); state.p = 1; run(); };
+  $("#signal").innerHTML = Object.entries(SIGNALS).map(([k, v]) => `<option value="${k}" ${k === state.s ? "selected" : ""}>${v[0]}</option>`).join("");
+  $("#signal").onchange = (e) => { state.s = e.target.value; const sg = SIGNALS[state.s]; if (sg[2]) { state.o = sg[2]; state.d = sg[3]; } state.p = 1; drawOrder(); run(); };
+  const allCols = {}; Object.values(VIEWS).flat().forEach(([h, f]) => (allCols[f] = h));
+  function drawOrder() {
+    $("#order").innerHTML = Object.entries(allCols).map(([f, h]) => `<option value="${f}" ${f === state.o ? "selected" : ""}>${h}</option>`).join("");
+    $("#dir").value = String(state.d);
+  }
+  drawOrder();
+  $("#order").onchange = (e) => { state.o = e.target.value; run(); };
+  $("#dir").onchange = (e) => { state.d = +e.target.value; run(); };
+  $("#tick").value = state.tk; $("#tick").onchange = (e) => { state.tk = e.target.value.toUpperCase(); state.p = 1; run(); };
+  $("#reset").onclick = () => { state.f = {}; state.s = ""; state.tk = ""; $("#tick").value = ""; $("#signal").value = ""; drawFilters(); run(); };
+  $("#vtabs").innerHTML = Object.keys(VIEWS).map((v) => `<button data-v="${v}" class="${v === state.v ? "on" : ""}">${v}</button>`).join("");
+  $("#vtabs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.v = b.dataset.v; [...$("#vtabs").children].forEach((x) => x.classList.toggle("on", x === b)); run(); };
+  let rows = [];
+  function run() {
+    const preds = Object.entries(state.f).filter(([, v]) => v !== "").map(([id, v]) => {
+      const f = FILTERS.find((x) => x.id === id); if (!f) return () => true;
+      if (f.cat) return (s) => s[f.field] === v;
+      const [, lo, hi] = f.opts[+v];
+      return (s) => { const x = s[f.field]; return x != null && (lo == null || x >= lo) && (hi == null || x < hi); };
+    });
+    const sg = SIGNALS[state.s]; if (sg && sg[1]) preds.push(sg[1]);
+    if (state.tk) { const set = new Set(state.tk.split(/[\s,]+/).filter(Boolean)); preds.push((s) => set.has(s.t)); }
+    rows = data.filter((s) => preds.every((p) => p(s)));
+    const o = state.o, d = state.d;
+    rows.sort((a, b) => { const x = a[o], y = b[o]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * d; });
+    $("#count").textContent = `${rows.length.toLocaleString()} stocks`;
+    draw(); sync();
+  }
+  function draw() {
+    const cols = VIEWS[state.v], start = (state.p - 1) * PAGE;
+    $("#tbl").innerHTML = `<thead><tr><th>No.</th>${cols.map(([h, f]) => `<th data-f="${f}" class="${STR.has(f) ? "l" : ""}">${h}${state.o === f ? (state.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>` +
+      rows.slice(start, start + PAGE).map((s, i) => `<tr><td>${start + i + 1}</td>${cols.map(([, f, fn]) => `<td class="${STR.has(f) ? "l" : ""}">${fn ? fn(f === "t" ? s : s[f]) : s[f] ?? "-"}</td>`).join("")}</tr>`).join("") + "</tbody>";
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    $("#pager").innerHTML = `<button class="btn ghost" ${state.p <= 1 ? "disabled" : ""} data-p="${state.p - 1}">‹ Prev</button> Page ${state.p} / ${pages} <button class="btn ghost" ${state.p >= pages ? "disabled" : ""} data-p="${state.p + 1}">Next ›</button>`;
+  }
+  $("#pager").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b && !b.disabled) { state.p = +b.dataset.p; draw(); scrollTo(0, 0); } };
+  $("#tbl").onclick = (e) => { const th = e.target.closest("th[data-f]"); if (!th) return; const f = th.dataset.f; state.d = state.o === f ? -state.d : (typeof data[0][f] === "string" ? 1 : -1); state.o = f; drawOrder(); run(); };
+  $("#csv").onclick = () => {
+    const cols = VIEWS[state.v];
+    const csv = [cols.map((c) => c[0]).join(",")].concat(rows.map((s) => cols.map(([, f]) => JSON.stringify(s[f] ?? "")).join(","))).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "screener.csv"; a.click();
+  };
+  run();
+});
+</script></body></html>
