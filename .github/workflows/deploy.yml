@@ -27,7 +27,7 @@ jobs:
         run: python scripts/build_data.py --workers 8
       - name: Build SEO pages, blog and sitemap
         env:
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://tickrscan.xyz' }}
         run: python scripts/build_pages.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
