@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
       - name: Build data (free sources)
         env:
-          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT || 'StockScreener contact@example.com' }}
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT || 'TickrScan contact hello@tickrscan.xyz' }}
         run: python scripts/build_data.py --workers 8
       - name: Build SEO pages, blog and sitemap
         env:

@@ -10,6 +10,7 @@ Promise.all([loadStocks(), fetch(`${BASE}data/history/${T}.json`).then((r) => (r
   const s = data.find((x) => x.t === T);
   if (!s) { $("#tk").textContent = T + " not found"; return; }
   $("#tk").textContent = s.t; $("#nm").textContent = s.n;
+  if (!$("#wlb")) $("#px").insertAdjacentHTML("beforebegin", `<span id="wlb">${starBtn(s.t)}</span> `);
   $("#cls").innerHTML = `<a href="${BASE}screener.html?f=sec_${encodeURIComponent(s.sec)}">${s.sec}</a> · <a href="${BASE}screener.html?f=ind_${encodeURIComponent(s.ind)}">${s.ind}</a> · ${s.cty} · ${s.ex}`;
   $("#px").textContent = fmtN(s.price); $("#ch").innerHTML = fmtP(s.chg);
   if (!window.TICKER) document.title = `${s.t} ${s.n} stock price, chart and fundamentals | TickrScan`;
@@ -28,7 +29,9 @@ Promise.all([loadStocks(), fetch(`${BASE}data/history/${T}.json`).then((r) => (r
   $("#peers").innerHTML = "<tr><th>Ticker</th><th>Company</th><th></th><th>Mkt Cap</th><th>P/E</th><th>Price</th><th>Change</th></tr>" + peers.map((p) => `<tr><td><a href="${stockUrl(p.t)}"><b>${p.t}</b></a></td><td>${p.n}</td><td></td><td>${fmtBig(p.mcap)}</td><td>${fmtN(p.pe)}</td><td>${fmtN(p.price)}</td><td>${fmtP(p.chg)}</td></tr>`).join("");
   if (!hist.length || !window.LightweightCharts) { $("#chart").innerHTML = '<p class="muted">Chart data not available yet.</p>'; return; }
   const el = $("#chart");
-  const chart = LightweightCharts.createChart(el, { layout: { background: { color: "#161d2c" }, textColor: "#dfe6f3" }, grid: { vertLines: { color: "#1f2940" }, horzLines: { color: "#1f2940" } }, rightPriceScale: { borderColor: "#263048" }, timeScale: { borderColor: "#263048" }, autoSize: true, localization: { locale: "en-US" } });
+  const chartColors = () => ({ layout: { background: { color: cssVar("--panel") }, textColor: cssVar("--text") }, grid: { vertLines: { color: cssVar("--row") }, horzLines: { color: cssVar("--row") } }, rightPriceScale: { borderColor: cssVar("--line") }, timeScale: { borderColor: cssVar("--line") } });
+  const chart = LightweightCharts.createChart(el, { ...chartColors(), autoSize: true, localization: { locale: "en-US" } });
+  document.addEventListener("theme", () => chart.applyOptions(chartColors()));
   const candles = chart.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", borderVisible: false, wickUpColor: "#22c55e", wickDownColor: "#ef4444" });
   const volS = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
   volS.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });

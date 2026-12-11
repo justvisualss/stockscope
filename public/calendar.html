@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earnings Calendar: Upcoming US Earnings Dates | TickrScan</title><meta name="description" content="Upcoming earnings reports for US stocks over the next two weeks: company, date, before or after market timing and consensus EPS forecast."><link rel="canonical" href="https://tickrscan.xyz/calendar.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="Earnings Calendar: Upcoming US Earnings Dates | TickrScan"><meta property="og:description" content="Upcoming earnings reports for US stocks over the next two weeks: company, date, before or after market timing and consensus EPS forecast."><meta property="og:url" content="https://tickrscan.xyz/calendar.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Earnings Calendar: Upcoming US Earnings Dates | TickrScan", "url": "https://tickrscan.xyz/calendar.html", "description": "Upcoming earnings reports for US stocks over the next two weeks: company, date, before or after market timing and consensus EPS forecast.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">Earnings Calendar</h1>
+<p class="muted" style="margin-top:0">Companies scheduled to report over the next 10 trading days. Dates and EPS forecasts come from Nasdaq's public earnings calendar and can change; confirm with the company.</p>
+<div class="bar2"><input id="cq" placeholder="Ticker" aria-label="Filter by ticker" style="text-transform:uppercase;flex:1 1 100px;max-width:160px;padding:7px;font-size:14px;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:4px"><label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="big"> Market cap over $2B only</label></div>
+<div id="days"></div><div id="state" class="empty" hidden></div>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+header("calendar.html");
+Promise.all([fetch(BASE + "data/earnings.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null), loadStocks().catch(() => [])]).then(([d, stocks]) => {
+  const have = new Set(stocks.map((s) => s.t));
+  if (!d || !d.days || !d.days.some((x) => x.rows.length)) { $("#state").hidden = false; $("#state").textContent = "The earnings calendar is updating. Please check back after the next daily update."; return; }
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  const fmtD = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+  const tk = (t) => (have.has(t) ? `<a href="${stockUrl(t)}"><b>${esc(t)}</b></a>` : `<b>${esc(t)}</b>`);
+  function draw() {
+    const q = $("#cq").value.trim().toUpperCase(), big = $("#big").checked;
+    let n = 0;
+    $("#days").innerHTML = d.days.filter((x) => x.date >= today).map((day) => {
+      const r = day.rows.filter((x) => (!q || x.t.startsWith(q)) && (!big || (x.mcap || 0) >= 2e9)); n += r.length;
+      return `<h2 class="day">${fmtD(day.date)} <span class="muted" style="font-size:13px">${r.length} ${r.length === 1 ? "company" : "companies"}</span></h2>` + (r.length ? `<div class="panel" style="overflow-x:auto;padding:4px"><table class="grid mini"><thead><tr><th class="l">Ticker</th><th class="l">Company</th><th class="l">Time</th><th>EPS Forecast</th><th>Mkt Cap</th></tr></thead><tbody>` +
+        r.map((x) => `<tr><td class="l">${tk(x.t)}</td><td class="l" style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</td><td class="l">${esc(x.tm)}</td><td>${esc(x.eps || "-")}</td><td>${fmtBig(x.mcap)}</td></tr>`).join("") + "</tbody></table></div>" : '<p class="muted">No reports scheduled.</p>');
+    }).join("");
+    $("#state").hidden = n > 0; $("#state").textContent = "No companies match this filter.";
+  }
+  $("#cq").oninput = draw; $("#big").onchange = draw; draw();
+});
+</script></body></html>

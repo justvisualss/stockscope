@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Portfolio Tracker, No Sign-Up | TickrScan</title><meta name="description" content="Track your stock portfolio for free with no account: market value, cost, gain or loss and weights from the latest close. Import and export CSV."><link rel="canonical" href="https://tickrscan.xyz/portfolio.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="Free Portfolio Tracker, No Sign-Up | TickrScan"><meta property="og:description" content="Track your stock portfolio for free with no account: market value, cost, gain or loss and weights from the latest close. Import and export CSV."><meta property="og:url" content="https://tickrscan.xyz/portfolio.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Free Portfolio Tracker, No Sign-Up | TickrScan", "url": "https://tickrscan.xyz/portfolio.html", "description": "Track your stock portfolio for free with no account: market value, cost, gain or loss and weights from the latest close. Import and export CSV.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">My Portfolio</h1>
+<p class="note">Saved only on this device, in this browser. Values use the latest end-of-day close. For tracking only, not investment advice.</p>
+<form class="form panel" id="add" autocomplete="off"><input id="pt" placeholder="Ticker" aria-label="Ticker" style="text-transform:uppercase"><input id="ps" type="number" step="any" min="0" inputmode="decimal" placeholder="Shares" aria-label="Shares"><input id="pc" type="number" step="any" min="0" inputmode="decimal" placeholder="Avg cost $" aria-label="Average cost per share"><button class="btn">Add</button><span id="msg" class="muted" style="width:100%"></span></form>
+<div class="kpis" id="kpis"></div>
+<div class="rcards" id="cards"></div><div class="panel tblwrap"><table class="grid" id="tbl"></table></div><div id="empty" class="empty" hidden>No positions yet. Add a ticker, number of shares and your average cost.</div>
+<div class="bar"><button class="btn ghost" id="exp">Export CSV</button><label class="btn ghost" for="imp">Import CSV</label><input type="file" id="imp" accept=".csv,text/csv" hidden><button class="btn ghost" id="clr">Clear all</button></div>
+<p class="muted" style="font-size:12px">CSV format: ticker,shares,avg_cost (one position per line). Importing adds to or updates your positions.</p>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+header("portfolio.html");
+const PF = { get() { try { return JSON.parse(localStorage.getItem("portfolio") || "[]"); } catch { return []; } }, set(a) { localStorage.setItem("portfolio", JSON.stringify(a)); } };
+const money = (v) => v == null || !isFinite(v) ? "-" : (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const gl = (v, s) => v == null || !isFinite(v) ? "-" : `<span class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${s}</span>`;
+loadStocks().then((data) => {
+  const by = Object.fromEntries(data.map((s) => [s.t, s]));
+  function upsert(t, sh, c) { const a = PF.get().filter((p) => p.t !== t); a.push({ t, sh, c }); PF.set(a); }
+  function draw() {
+    const pos = PF.get().map((p) => { const s = by[p.t] || {}; const px = s.price, val = px != null ? px * p.sh : null, cost = p.sh * p.c; return { ...p, n: s.n, px, chg: s.chg, val, cost, g: val != null ? val - cost : null }; });
+    const tv = pos.reduce((a, p) => a + (p.val || 0), 0), tc = pos.reduce((a, p) => a + p.cost, 0), tg = tv - tc;
+    pos.forEach((p) => (p.w = tv && p.val != null ? (p.val / tv) * 100 : null)); pos.sort((a, b) => (b.val || 0) - (a.val || 0));
+    $("#empty").hidden = pos.length > 0; $(".tblwrap").style.display = pos.length ? "" : "none"; $("#kpis").hidden = !pos.length;
+    $("#kpis").innerHTML = `<div><span>Market value</span><b>${money(tv)}</b></div><div><span>Cost</span><b>${money(tc)}</b></div><div><span>Gain / loss</span><b>${gl(tg, money(tg))}</b></div><div><span>Return</span><b>${gl(tg, tc ? fmtN((tg / tc) * 100) + "%" : "-")}</b></div>`;
+    const pct = (p) => (p.cost ? (p.g / p.cost) * 100 : null);
+    $("#cards").innerHTML = pos.map((p) => `<div class="rc"><div class="r1"><a class="tk" href="${stockUrl(p.t)}"><b>${esc(p.t)}</b></a><span class="px">${money(p.val)}</span>${gl(p.g, fmtN(pct(p)) + "%")}<button class="del" data-rm="${esc(p.t)}" aria-label="Remove ${esc(p.t)}">×</button></div>
+      <div class="r2">${p.n ? esc(p.n) : "No price data for this ticker"}</div><div class="r3"><span><i>Shares</i> ${fmtN(p.sh, 4).replace(/\.?0+$/, "")}</span><span><i>Avg cost</i> ${money(p.c)}</span><span><i>Last</i> ${fmtN(p.px)}</span><span><i>G/L</i> ${gl(p.g, money(p.g))}</span><span><i>Weight</i> ${p.w == null ? "-" : fmtN(p.w, 1) + "%"}</span></div></div>`).join("");
+    $("#tbl").innerHTML = "<thead><tr><th class='l'>Ticker</th><th class='l'>Company</th><th>Shares</th><th>Avg Cost</th><th>Last Close</th><th>Day</th><th>Market Value</th><th>Cost</th><th>Gain/Loss $</th><th>Gain/Loss %</th><th>Weight</th><th></th></tr></thead><tbody>" +
+      pos.map((p) => `<tr><td class="l"><a href="${stockUrl(p.t)}"><b>${esc(p.t)}</b></a></td><td class="l">${esc(p.n || "No data")}</td><td>${fmtN(p.sh, 4).replace(/\.?0+$/, "")}</td><td>${money(p.c)}</td><td>${fmtN(p.px)}</td><td>${fmtP(p.chg)}</td><td>${money(p.val)}</td><td>${money(p.cost)}</td><td>${gl(p.g, money(p.g))}</td><td>${gl(p.g, fmtN(pct(p)) + "%")}</td><td>${p.w == null ? "-" : fmtN(p.w, 1) + "%"}</td><td><button class="del" data-rm="${esc(p.t)}" aria-label="Remove ${esc(p.t)}">×</button></td></tr>`).join("") + "</tbody>";
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) { PF.set(PF.get().filter((p) => p.t !== b.dataset.rm)); draw(); } });
+  $("#add").onsubmit = (e) => { e.preventDefault();
+    const t = $("#pt").value.trim().toUpperCase().replace(".", "-"), sh = parseFloat($("#ps").value), c = parseFloat($("#pc").value);
+    if (!t || !(sh > 0) || !(c >= 0)) { $("#msg").textContent = "Enter a ticker, shares above 0 and an average cost."; return; }
+    if (!by[t]) { $("#msg").textContent = t + " not found in our data."; return; }
+    upsert(t, sh, c); $("#add").reset(); $("#msg").textContent = t + " saved."; draw(); };
+  $("#exp").onclick = () => { const csv = "ticker,shares,avg_cost\n" + PF.get().map((p) => `${p.t},${p.sh},${p.c}`).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "tickrscan-portfolio.csv"; a.click(); };
+  $("#imp").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; let ok = 0, bad = 0;
+    (await f.text()).split(/\r?\n/).forEach((line) => { const [t, sh, c] = line.split(",").map((x) => (x || "").trim().replace(/^"|"$/g, ""));
+      const T = (t || "").toUpperCase().replace(".", "-"), S = parseFloat(sh), C = parseFloat(c);
+      if (!T || T === "TICKER") return; if (S > 0 && C >= 0) { upsert(T, S, C); ok++; } else bad++; });
+    $("#msg").textContent = `Imported ${ok} position(s)` + (bad ? `, skipped ${bad} line(s)` : "") + "."; e.target.value = ""; draw(); };
+  $("#clr").onclick = () => { if (confirm("Remove all positions from this device?")) { PF.set([]); draw(); } };
+  draw();
+});
+</script></body></html>

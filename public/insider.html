@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Insider Trading Tracker: Latest SEC Form 4 Buys &amp; Sales | TickrScan</title><meta name="description" content="Recent insider buying and selling at US companies from official SEC Form 4 filings: who traded, shares, price and value, with links to each filing."><link rel="canonical" href="https://tickrscan.xyz/insider.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="Insider Trading Tracker: Latest SEC Form 4 Buys &amp; Sales | TickrScan"><meta property="og:description" content="Recent insider buying and selling at US companies from official SEC Form 4 filings: who traded, shares, price and value, with links to each filing."><meta property="og:url" content="https://tickrscan.xyz/insider.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Insider Trading Tracker: Latest SEC Form 4 Buys & Sales | TickrScan", "url": "https://tickrscan.xyz/insider.html", "description": "Recent insider buying and selling at US companies from official SEC Form 4 filings: who traded, shares, price and value, with links to each filing.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">Insider Trading: Latest Form 4 Filings</h1>
+<p class="muted" style="margin-top:0">Recent insider transactions reported to the SEC on Form 4. Updated once per trading day. <span id="rng"></span></p>
+<div class="bar2"><div class="tabs" id="ft" style="margin:0"><button data-c="P" class="on">Buys</button><button data-c="S">Sales</button><button data-c="">All</button></div>
+<input class="num" id="iq" placeholder="Ticker" aria-label="Filter by ticker" style="text-transform:uppercase;flex:1 1 100px;max-width:160px;padding:7px;font-size:14px;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:4px">
+<select id="io" aria-label="Sort by"><option value="fd">Newest filing</option><option value="val">Largest value</option></select></div>
+<p class="muted" id="cnt"></p>
+<div class="rcards" id="cards"></div><div class="panel tblwrap"><table class="grid" id="tbl"></table></div>
+<div id="state" class="empty" hidden></div><div class="pager"><button class="btn ghost" id="more" hidden>Show more</button></div>
+<p class="muted" style="font-size:12px">Codes: P = open-market purchase, S = open-market sale, A = grant or award, M = option exercise, F = tax withholding, G = gift. Source: SEC EDGAR. We show a capped sample of the most recent filings, larger companies first; always check the original filing.</p>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+header("insider.html");
+const CODES = { P: "Buy", S: "Sale", A: "Award", M: "Option exercise", F: "Tax withholding", G: "Gift", D: "Disposition to issuer", C: "Conversion", X: "Option exercise", J: "Other" };
+let F = { c: "P", q: (qs.get("t") || "").toUpperCase(), o: "fd", n: 60 };
+$("#iq").value = F.q;
+Promise.all([fetch(BASE + "data/insider.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null), loadStocks().catch(() => [])]).then(([d, stocks]) => {
+  const have = new Set(stocks.map((s) => s.t));
+  if (!d || !d.rows || !d.rows.length) { $("#state").hidden = false; $("#state").textContent = "Insider data is updating. Please check back after the next daily update."; $(".tblwrap").hidden = true; return; }
+  $("#rng").textContent = `Filings from ${d.from} to ${d.to}.`;
+  const tk = (t) => (have.has(t) ? `<a href="${stockUrl(t)}"><b>${esc(t)}</b></a>` : `<b>${esc(t)}</b>`);
+  const badge = (c) => `<span class="badge ${c === "P" ? "b" : c === "S" ? "s" : ""}" title="${esc(CODES[c] || c)}">${esc(CODES[c] || c || "-")}</span>`;
+  function draw() {
+    let r = d.rows.filter((x) => (!F.c || x.code === F.c) && (!F.q || x.t === F.q));
+    r = r.slice().sort((a, b) => (F.o === "val" ? (b.val || 0) - (a.val || 0) : (b.fd || "").localeCompare(a.fd || "") || (b.val || 0) - (a.val || 0)));
+    $("#cnt").textContent = `${r.length.toLocaleString()} transactions`;
+    const v = r.slice(0, F.n); $("#more").hidden = r.length <= F.n;
+    $("#state").hidden = r.length > 0; $("#state").textContent = "No transactions match. Try All or another ticker.";
+    $("#cards").innerHTML = v.map((x) => `<div class="rc"><div class="r1">${tk(x.t)}${badge(x.code)}<span class="px">$${fmtBig(x.val)}</span></div>
+      <div class="r2">${esc(x.ins)}<span class="muted"> · ${esc(x.rel || "")}</span></div>
+      <div class="r3"><span><i>Shares</i> ${fmtInt(x.sh)}</span><span><i>Price</i> ${x.px != null ? "$" + fmtN(x.px) : "-"}</span><span><i>Owned after</i> ${fmtBig(x.own)}</span><span><i>Traded</i> ${esc(x.td || "-")}</span><span><a href="${esc(x.url)}" rel="noopener" target="_blank">SEC filing</a></span></div></div>`).join("");
+    $("#tbl").innerHTML = "<thead><tr><th class='l'>Ticker</th><th class='l'>Insider</th><th class='l'>Relationship</th><th>Traded</th><th>Filed</th><th>Type</th><th>Shares</th><th>Price</th><th>Value</th><th>Owned After</th><th>Filing</th></tr></thead><tbody>" +
+      v.map((x) => `<tr><td class="l">${tk(x.t)}</td><td class="l">${esc(x.ins)}</td><td class="l">${esc(x.rel || "")}</td><td>${esc(x.td || "-")}</td><td>${esc(x.fd || "-")}</td><td>${badge(x.code)}</td><td>${fmtInt(x.sh)}</td><td>${x.px != null ? fmtN(x.px) : "-"}</td><td>${x.val != null ? "$" + fmtBig(x.val) : "-"}</td><td>${fmtInt(x.own)}</td><td><a href="${esc(x.url)}" rel="noopener" target="_blank">SEC</a></td></tr>`).join("") + "</tbody>";
+  }
+  $("#ft").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; F.c = b.dataset.c; F.n = 60; [...$("#ft").children].forEach((x) => x.classList.toggle("on", x === b)); draw(); };
+  $("#iq").oninput = () => { F.q = $("#iq").value.trim().toUpperCase().replace(".", "-"); F.n = 60; draw(); };
+  $("#io").onchange = () => { F.o = $("#io").value; draw(); };
+  $("#more").onclick = () => { F.n += 60; draw(); };
+  draw();
+});
+</script></body></html>

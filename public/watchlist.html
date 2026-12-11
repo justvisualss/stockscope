@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Stock Watchlist, No Sign-Up | TickrScan</title><meta name="description" content="Build a free stock watchlist with no account: price, daily change, P/E, market cap and TickrScore for each ticker, saved on your device."><link rel="canonical" href="https://tickrscan.xyz/watchlist.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="Free Stock Watchlist, No Sign-Up | TickrScan"><meta property="og:description" content="Build a free stock watchlist with no account: price, daily change, P/E, market cap and TickrScore for each ticker, saved on your device."><meta property="og:url" content="https://tickrscan.xyz/watchlist.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Free Stock Watchlist, No Sign-Up | TickrScan", "url": "https://tickrscan.xyz/watchlist.html", "description": "Build a free stock watchlist with no account: price, daily change, P/E, market cap and TickrScore for each ticker, saved on your device.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">My Watchlist</h1>
+<p class="note">Your watchlist is saved only on this device, in this browser. No account needed. Tap ☆ on any stock page or screener result to add it.</p>
+<form class="form panel" id="add" autocomplete="off"><input id="tin" placeholder="Add ticker, e.g. AAPL" aria-label="Ticker to add" style="text-transform:uppercase"><button class="btn">Add</button><span id="msg" class="muted"></span></form>
+<div class="rcards" id="cards"></div><div class="panel tblwrap"><table class="grid" id="tbl"></table></div><div id="empty" class="empty" hidden>Your watchlist is empty. Add a ticker above or tap ☆ on a stock.</div>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+header("watchlist.html");
+loadStocks().then((data) => {
+  const by = Object.fromEntries(data.map((s) => [s.t, s]));
+  function draw() {
+    const list = WL.get().map((t) => by[t] || { t, missing: 1 });
+    $("#empty").hidden = list.length > 0; $(".tblwrap").style.visibility = list.length ? "" : "hidden";
+    $("#cards").innerHTML = list.map((s) => `<div class="rc"><div class="r1"><a class="tk" href="${stockUrl(s.t)}"><b>${esc(s.t)}</b></a>${fmtScore(s.sc)}<span class="px">${fmtN(s.price)}</span>${fmtP(s.chg)}<button class="del" data-rm="${esc(s.t)}" aria-label="Remove ${esc(s.t)}">×</button></div>
+      <div class="r2">${s.missing ? "No data for this ticker" : esc(s.n)}</div><div class="r3"><span><i>P/E</i> ${fmtN(s.pe)}</span><span><i>Mkt Cap</i> ${fmtBig(s.mcap)}</span></div></div>`).join("");
+    $("#tbl").innerHTML = "<thead><tr><th class='l'>Ticker</th><th class='l'>Company</th><th>Price</th><th>Change</th><th>P/E</th><th>Mkt Cap</th><th>TickrScore</th><th></th></tr></thead><tbody>" +
+      list.map((s) => `<tr><td class="l"><a href="${stockUrl(s.t)}"><b>${esc(s.t)}</b></a></td><td class="l">${s.missing ? "No data" : esc(s.n)}</td><td>${fmtN(s.price)}</td><td>${fmtP(s.chg)}</td><td>${fmtN(s.pe)}</td><td>${fmtBig(s.mcap)}</td><td>${fmtScore(s.sc)}</td><td><button class="del" data-rm="${esc(s.t)}" aria-label="Remove ${esc(s.t)}">×</button></td></tr>`).join("") + "</tbody>";
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) { WL.set(WL.get().filter((x) => x !== b.dataset.rm)); draw(); } });
+  $("#add").onsubmit = (e) => { e.preventDefault(); const t = $("#tin").value.trim().toUpperCase().replace(".", "-");
+    if (!t) return; if (!by[t]) { $("#msg").textContent = t + " not found"; return; }
+    WL.set([...WL.get(), t]); $("#tin").value = ""; $("#msg").textContent = t + " added"; draw(); };
+  draw();
+});
+</script></body></html>

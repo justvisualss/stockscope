@@ -110,11 +110,11 @@ loadStocks().then((data) => {
     const cols = VIEWS[state.v], start = (state.p - 1) * PAGE;
     const key = cols.filter(([, f]) => !["t", "n", "sec", "ind", "cty", "price", "chg", "sc"].includes(f)).slice(0, 4);
     $("#cards").innerHTML = mobile.matches ? rows.slice(start, start + PAGE).map((s) => `<a class="rc" href="${stockUrl(s.t)}">
-      <div class="r1"><b class="tk">${s.t}</b>${fmtScore(s.sc)}<span class="px">${fmtN(s.price)}</span>${fmtP(s.chg)}</div>
+      <div class="r1"><b class="tk">${s.t}</b>${fmtScore(s.sc)}<span class="px">${fmtN(s.price)}</span>${fmtP(s.chg)}${starBtn(s.t)}</div>
       <div class="r2">${s.n || ""}<span class="muted"> · ${s.sec || ""}</span></div>
       <div class="r3">${key.map(([h, f, fn]) => `<span><i>${h}</i> ${fn ? fn(s[f]) : s[f] ?? "-"}</span>`).join("")}</div></a>`).join("") || '<p class="muted">No stocks match. Remove a filter.</p>' : "";
     $("#tbl").innerHTML = `<thead><tr><th>No.</th>${cols.map(([h, f]) => `<th data-f="${f}" class="${STR.has(f) ? "l" : ""}">${h}${state.o === f ? (state.d > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>` +
-      rows.slice(start, start + PAGE).map((s, i) => `<tr><td>${start + i + 1}</td>${cols.map(([, f, fn]) => `<td class="${STR.has(f) ? "l" : ""}">${fn ? fn(f === "t" ? s : s[f]) : s[f] ?? "-"}</td>`).join("")}</tr>`).join("") + "</tbody>";
+      rows.slice(start, start + PAGE).map((s, i) => `<tr><td>${starBtn(s.t)} ${start + i + 1}</td>${cols.map(([, f, fn]) => `<td class="${STR.has(f) ? "l" : ""}">${fn ? fn(f === "t" ? s : s[f]) : s[f] ?? "-"}</td>`).join("")}</tr>`).join("") + "</tbody>";
     const pages = Math.max(1, Math.ceil(rows.length / PAGE));
     $("#pager").innerHTML = `<button class="btn ghost" ${state.p <= 1 ? "disabled" : ""} data-p="${state.p - 1}">‹ Prev</button> Page ${state.p} / ${pages} <button class="btn ghost" ${state.p >= pages ? "disabled" : ""} data-p="${state.p + 1}">Next ›</button>`;
   }

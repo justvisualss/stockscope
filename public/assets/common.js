@@ -4,6 +4,47 @@ const SITE = { name: "Tickr", accent: "Scan", adsenseClient: "" /* e.g. "ca-pub-
 // Base URL of the site (works from / and from /stock/, /blog/ sub-folders)
 const BASE = new URL("..", document.currentScript.src).href;
 const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ===== Theme: dark by default, light if the device prefers it on first visit; choice saved on this device =====
+function getTheme() { try { return localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { return "dark"; } }
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#ffffff" : "#0f1420";
+  const b = document.getElementById("thm"); if (b) { b.textContent = t === "light" ? "☾" : "☀"; b.setAttribute("aria-label", t === "light" ? "Switch to dark theme" : "Switch to light theme"); }
+}
+applyTheme(getTheme());
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ===== US market status (computed on your device from New York time; site data stays end-of-day) =====
+const NYSE_HOLIDAYS = ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+  "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"];
+function marketStatus(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`, mins = +p.hour * 60 + +p.minute;
+  const label = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }).format(now);
+  let st = "Closed", cls = "closed";
+  if (["Sat", "Sun"].includes(p.weekday) || NYSE_HOLIDAYS.includes(date)) st = NYSE_HOLIDAYS.includes(date) ? "Closed (holiday)" : "Closed";
+  else if (mins >= 240 && mins < 570) [st, cls] = ["Pre-market", "pre"];
+  else if (mins >= 570 && mins < 960) [st, cls] = ["Open", "open"];
+  else if (mins >= 960 && mins < 1200) [st, cls] = ["After-hours", "post"];
+  return { st, cls, label, date };
+}
+
+// ===== Watchlist (saved only in this browser) =====
+const WL = {
+  get() { try { return JSON.parse(localStorage.getItem("watchlist") || "[]"); } catch { return []; } },
+  set(a) { localStorage.setItem("watchlist", JSON.stringify([...new Set(a)])); document.dispatchEvent(new CustomEvent("watchlist")); },
+  has(t) { return WL.get().includes(t); },
+  toggle(t) { const a = WL.get(); WL.set(a.includes(t) ? a.filter((x) => x !== t) : [...a, t]); return WL.has(t); },
+};
+const starBtn = (t) => { const on = WL.has(t); return `<button type="button" class="star${on ? " on" : ""}" data-wl="${esc(t)}" aria-pressed="${on}" aria-label="${on ? "Remove " + esc(t) + " from" : "Add " + esc(t) + " to"} watchlist" title="Watchlist">${on ? "★" : "☆"}</button>`; };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-wl]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const on = WL.toggle(b.dataset.wl);
+  document.querySelectorAll(`[data-wl="${CSS.escape(b.dataset.wl)}"]`).forEach((x) => { x.classList.toggle("on", on); x.textContent = on ? "★" : "☆"; x.setAttribute("aria-pressed", on); x.setAttribute("aria-label", (on ? "Remove " + b.dataset.wl + " from" : "Add " + b.dataset.wl + " to") + " watchlist"); });
+}, true);
 const qs = new URLSearchParams(location.search);
 const slug = (t) => String(t).toUpperCase().replace(/[^A-Z0-9-]/g, "-");
 const stockUrl = (t) => `${BASE}stock/${slug(t)}.html`;
@@ -33,12 +74,19 @@ const scoreLabel = (v) => (v == null ? "" : v >= 70 ? "Strong" : v >= 50 ? "Fair
 const fmtScore = (v) => (v == null ? '<span class="muted">-</span>' : `<span class="sc sc-${scoreLabel(v).toLowerCase()}">${v}</span>`);
 
 function header(active) {
-  const links = [["index.html", "Home"], ["screener.html", "Screener"], ["map.html", "Maps"], ["groups.html", "Groups"], ["blog/index.html", "Blog"], ["pricing.html", "Pro"]];
+  const links = [["index.html", "Home"], ["screener.html", "Screener"], ["map.html", "Maps"], ["groups.html", "Groups"], ["insider.html", "Insider"], ["calendar.html", "Calendar"],
+    ["watchlist.html", "Watchlist"], ["portfolio.html", "Portfolio"], ["blog/index.html", "Blog"], ["pricing.html", "Pro"]];
   const h = document.createElement("header");
+  const ms = marketStatus();
   h.innerHTML = `<a class="brand" href="${BASE}index.html">${SITE.name}<span>${SITE.accent}</span></a>
-  <nav>${links.map(([u, t]) => `<a href="${BASE}${u}" class="${active === u ? "on" : ""}">${t}</a>`).join("")}</nav>
+  <div class="hx"><span class="mkt ${ms.cls}" id="mkt" title="US market hours (New York time), worked out on your device. TickrScan data is end-of-day."><span class="lbl">US market </span><b>${ms.st}</b> · ${ms.label}</span><button type="button" class="thm" id="thm"></button></div>
+  <nav aria-label="Main">${links.map(([u, t]) => `<a href="${BASE}${u}" class="${active === u ? "on" : ""}"${active === u ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
   <div class="search"><input id="q" placeholder="Search ticker or company" autocomplete="off" aria-label="Search ticker or company"><div class="sugg" id="sugg" hidden></div></div>`;
   document.body.prepend(h);
+  applyTheme(getTheme());
+  $("#thm").onclick = () => { const t = getTheme() === "light" ? "dark" : "light"; localStorage.setItem("theme", t); applyTheme(t); document.dispatchEvent(new CustomEvent("theme", { detail: t })); };
+  setInterval(() => { const m = marketStatus(), el = $("#mkt"); if (el) { el.className = "mkt " + m.cls; el.innerHTML = `<span class="lbl">US market </span><b>${m.st}</b> · ${m.label}`; } }, 60000);
+  const on = h.querySelector("nav a.on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
   const q = $("#q"), sg = $("#sugg");
   q.addEventListener("input", async () => {
     const v = q.value.trim().toUpperCase();
@@ -52,7 +100,7 @@ function header(active) {
   q.addEventListener("keydown", (e) => { if (e.key === "Enter" && q.value.trim()) location.href = stockUrl(q.value.trim()); });
   if (!document.title.includes(SITE.name)) document.title = (document.title ? document.title + " | " : "") + SITE.name + SITE.accent;
   const f = document.createElement("footer");
-  f.innerHTML = `Data is end-of-day and for information only, not investment advice. Sources: Nasdaq, SEC EDGAR, Yahoo Finance. <span id="upd"></span><br><a href="${BASE}about.html">About</a> · <a href="${BASE}contact.html">Contact</a> · <a href="${BASE}blog/index.html">Blog</a> · <a href="${BASE}methodology.html">Data & Methodology</a> · <a href="${BASE}editorial-policy.html">Editorial Policy</a> · <a href="${BASE}privacy-policy.html">Privacy</a> · <a href="${BASE}cookie-policy.html">Cookies</a> · <a href="${BASE}terms-of-use.html">Terms</a> · <a href="${BASE}disclaimer.html">Disclaimer</a> · <a href="${BASE}pricing.html">Pro</a>`;
+  f.innerHTML = `Data is end-of-day and for information only, not investment advice. Sources: Nasdaq, SEC EDGAR, Yahoo Finance. <span id="upd"></span><br><a href="${BASE}about.html">About</a> · <a href="${BASE}contact.html">Contact</a> · <a href="${BASE}blog/index.html">Blog</a> · <a href="${BASE}methodology.html">Data & Methodology</a> · <a href="${BASE}editorial-policy.html">Editorial Policy</a> · <a href="${BASE}privacy-policy.html">Privacy</a> · <a href="${BASE}cookie-policy.html">Cookies</a> · <a href="${BASE}terms-of-use.html">Terms</a> · <a href="${BASE}refund-policy.html">Refund Policy</a> · <a href="${BASE}disclaimer.html">Disclaimer</a> · <a href="${BASE}pricing.html">Pro</a>`;
   document.body.append(f);
   loadMeta().then((m) => m.updated && ($("#upd").textContent = "Updated " + m.updated));
   if (SITE.adsenseClient) {
@@ -74,7 +122,7 @@ function header(active) {
 function installApp() {
   if (!document.querySelector('link[rel="manifest"]')) {
     const l = document.createElement("link"); l.rel = "manifest"; l.href = BASE + "manifest.webmanifest"; document.head.append(l);
-    const tc = document.createElement("meta"); tc.name = "theme-color"; tc.content = "#0f1420"; document.head.append(tc);
+    const tc = document.createElement("meta"); tc.name = "theme-color"; tc.content = getTheme() === "light" ? "#ffffff" : "#0f1420"; document.head.append(tc);
     const ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = BASE + "assets/icon-192.png"; document.head.append(ai);
   }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register(BASE + "sw.js").catch(() => {});

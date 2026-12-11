@@ -3,14 +3,18 @@
 - Nasdaq public screener: universe, price, change, volume, market cap, sector, industry, country, IPO year
 - Yahoo chart endpoint: 1y daily OHLCV -> technicals + chart history
 - SEC XBRL frames: fundamentals (EPS, revenue, margins, ROE, debt...)
-Outputs: public/data/stocks.json, public/data/history/<T>.json, public/data/meta.json
-Usage: python scripts/build_data.py [--limit N] [--workers 8]
+- SEC EDGAR Form 4 (insider transactions) -> public/data/insider.json
+- Nasdaq earnings calendar -> public/data/earnings.json
+Outputs: public/data/stocks.json, public/data/history/<T>.json, public/data/meta.json, insider.json, earnings.json
+Usage: python scripts/build_data.py [--limit N] [--workers 8] [--only insider,earnings]
 """
-import argparse, json, math, os, sys, time, urllib.request, urllib.parse, gzip, io, datetime as dt
+import argparse, json, math, os, re, sys, time, threading, urllib.request, urllib.parse, gzip, io, datetime as dt
+import xml.etree.ElementTree as ET
+from zoneinfo import ZoneInfo
 from concurrent.futures import ThreadPoolExecutor
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "data")
-SEC_UA = os.environ.get("SEC_USER_AGENT", "StockScreener research contact@example.com")
+SEC_UA = os.environ.get("SEC_USER_AGENT", "TickrScan contact hello@tickrscan.xyz")
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
 
@@ -252,11 +256,201 @@ def score(s):
     return out
 
 
+# ---------- 4. insider transactions (SEC EDGAR Form 4) ----------
+NY = ZoneInfo("America/New_York")
+HOLIDAYS = {"2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+            "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"}
+
+
+class Throttle:
+    """Max `rate` requests/second across threads (SEC fair-access limit is 10/s)."""
+    def __init__(self, rate):
+        self.gap, self.next, self.lock = 1.0 / rate, 0.0, threading.Lock()
+
+    def wait(self):
+        with self.lock:
+            now = time.monotonic()
+            t = max(now, self.next)
+            self.next = t + self.gap
+        time.sleep(max(0, t - now))
+
+
+SEC_GATE = Throttle(8)
+
+
+def sec_raw(url, tries=3):
+    for i in range(tries):
+        SEC_GATE.wait()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": SEC_UA, "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read()
+                return gzip.decompress(data) if r.headers.get("Content-Encoding") == "gzip" else data
+        except Exception as e:
+            if i == tries - 1:
+                print("SEC FAIL", url[:100], e, file=sys.stderr)
+            time.sleep(1 + i)
+    return None
+
+
+def _v(el, path):
+    x = el.find(path)
+    return x.text.strip() if x is not None and x.text and x.text.strip() else None
+
+
+def parse_form4(xml, fd, link):
+    try:
+        root = ET.fromstring(re.sub(rb"^[^<]*", b"", xml, count=1))
+    except ET.ParseError:
+        return []
+    t = (_v(root, "issuer/issuerTradingSymbol") or "").upper().replace(".", "-")
+    if not t or t in ("NONE", "N/A"):
+        return []
+    co = _v(root, "issuer/issuerName") or ""
+    owners = root.findall("reportingOwner")
+    name = " / ".join(filter(None, (_v(o, "reportingOwnerId/rptOwnerName") for o in owners[:2]))) or "-"
+    rel = []
+    if owners:
+        r0 = owners[0].find("reportingOwnerRelationship")
+        if r0 is not None:
+            on = lambda k: (_v(r0, k) or "0").lower() in ("1", "true")
+            if on("isOfficer"): rel.append(_v(r0, "officerTitle") or "Officer")
+            if on("isDirector"): rel.append("Director")
+            if on("isTenPercentOwner"): rel.append("10% Owner")
+            if on("isOther"): rel.append(_v(r0, "otherText") or "Other")
+    out = []
+    for tx in root.findall("nonDerivativeTable/nonDerivativeTransaction"):
+        code = _v(tx, "transactionCoding/transactionCode")
+        sh, px = num(_v(tx, "transactionAmounts/transactionShares/value")), num(_v(tx, "transactionAmounts/transactionPricePerShare/value"))
+        out.append({"t": t, "co": co, "ins": name, "rel": ", ".join(rel), "td": _v(tx, "transactionDate/value"), "fd": fd,
+                    "code": code, "ad": _v(tx, "transactionAmounts/transactionAcquiredDisposedCode/value"),
+                    "sh": sh, "px": px, "val": round(sh * px) if sh and px else None,
+                    "own": num(_v(tx, "postTransactionAmounts/sharesOwnedFollowingTransaction/value")), "url": link})
+    return out
+
+
+def build_insider(mcap_of=None, max_filings=1500, days=7, budget=240):
+    """Recent Form 4 filings via EDGAR full-text search index, then each filing's XML. Capped to keep CI fast."""
+    t0 = time.time()
+    end = dt.datetime.now(NY).date(); start = end - dt.timedelta(days=days)
+    hits, frm, total = [], 0, None
+    while frm < 9900 and (total is None or frm < total) and time.time() - t0 < 60:
+        raw = sec_raw(f"https://efts.sec.gov/LATEST/search-index?forms=4&dateRange=custom&startdt={start}&enddt={end}&from={frm}")
+        try:
+            d = json.loads(raw)["hits"]
+        except Exception:
+            break
+        total = d["total"]["value"]
+        if not d["hits"]:
+            break
+        hits += d["hits"]; frm += len(d["hits"])
+    print("insider index hits", len(hits), "of", total, round(time.time() - t0), "s")
+    seen, jobs = set(), []
+    for h in hits:
+        src, hid = h.get("_source", {}), h.get("_id", "")
+        adsh, _, fn = hid.partition(":")
+        if not fn.endswith(".xml") or adsh in seen:
+            continue
+        seen.add(adsh)
+        tk = None
+        for dn in src.get("display_names", []):
+            m = re.search(r"\(([A-Z0-9.\-, ]+)\)\s+\(CIK", dn)
+            if m:
+                tk = m.group(1).split(",")[0].strip().replace(".", "-"); break
+        cik = int((src.get("ciks") or ["0"])[-1])
+        jobs.append((-(mcap_of or {}).get(tk, 0) if tk else 1, src.get("file_date", ""), adsh, fn, cik, src.get("ciks") or []))
+    # biggest issuers first (by our market cap), then newest; cap the count so the build stays short
+    jobs.sort(key=lambda j: j[1], reverse=True)
+    jobs.sort(key=lambda j: j[0])
+    jobs = jobs[:max_filings]
+
+    def work(j):
+        if time.time() - t0 > budget:
+            return []
+        _, fd, adsh, fn, cik, ciks = j
+        folder = adsh.replace("-", "")
+        rows = []
+        for c in [cik] + [int(x) for x in ciks if int(x) != cik]:
+            xml = sec_raw(f"https://www.sec.gov/Archives/edgar/data/{c}/{folder}/{fn}", tries=2)
+            if xml:
+                rows = parse_form4(xml, fd, f"https://www.sec.gov/Archives/edgar/data/{c}/{folder}/{adsh}-index.htm")
+                break
+        return rows
+    rows = []
+    with ThreadPoolExecutor(8) as ex:
+        for r in ex.map(work, jobs):
+            rows += r
+    rows.sort(key=lambda r: (r.get("fd") or "", r.get("val") or 0), reverse=True)
+    out = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "from": str(start), "to": str(end),
+           "filings": len(jobs), "filingsFound": len(seen), "rows": [{k: v for k, v in r.items() if v not in (None, "")} for r in rows]}
+    json.dump(out, open(os.path.join(OUT, "insider.json"), "w"), separators=(",", ":"))
+    print("insider rows", len(rows), "filings", len(jobs), round(time.time() - t0), "s")
+    return out
+
+
+# ---------- 5. earnings calendar (Nasdaq) ----------
+def trading_days(n, start=None):
+    d = start or dt.datetime.now(NY).date()
+    out = []
+    while len(out) < n:
+        if d.weekday() < 5 and d.isoformat() not in HOLIDAYS:
+            out.append(d)
+        d += dt.timedelta(days=1)
+    return out
+
+
+def build_earnings(n=10):
+    TM = {"time-pre-market": "Before open", "time-after-hours": "After close"}
+    days, fails = [], 0
+    for d in trading_days(n):
+        js = get(f"https://api.nasdaq.com/api/calendar/earnings?date={d}", tries=3, timeout=20)
+        rows = ((js or {}).get("data") or {}).get("rows")
+        if js is None:
+            fails += 1
+        out = []
+        for r in rows or []:
+            t = (r.get("symbol") or "").strip().upper().replace("/", "-").replace(".", "-")
+            if not t:
+                continue
+            out.append({k: v for k, v in {"t": t, "n": (r.get("name") or "").strip(), "tm": TM.get(r.get("time"), "Time not set"),
+                        "eps": (r.get("epsForecast") or "").strip() or None, "ests": num(r.get("noOfEsts")), "q": r.get("fiscalQuarterEnding"),
+                        "mcap": num(r.get("marketCap"))}.items() if v not in (None, "")})
+        out.sort(key=lambda x: -(x.get("mcap") or 0))
+        days.append({"date": d.isoformat(), "rows": out})
+        time.sleep(0.4)
+    ok = fails < len(days)
+    out = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "ok": ok, "days": days if ok else []}
+    json.dump(out, open(os.path.join(OUT, "earnings.json"), "w"), separators=(",", ":"))
+    print("earnings days", len(out["days"]), "rows", sum(len(x["rows"]) for x in out["days"]), "fails", fails)
+    return out
+
+
+def build_extras(only, mcap_of=None):
+    for name, fn in (("earnings", build_earnings), ("insider", lambda: build_insider(mcap_of))):
+        if name in only:
+            try:
+                fn()
+            except Exception as e:  # never break the main data build
+                print("extra failed", name, e, file=sys.stderr)
+                fallback = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "ok": False, "rows": [], "days": []}
+                json.dump(fallback, open(os.path.join(OUT, f"{name}.json"), "w"))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--min-mcap", type=float, default=0)
+    ap.add_argument("--only", default="", help="comma list: insider,earnings (skip the main stock build)")
+    ap.add_argument("--no-extras", action="store_true")
     a = ap.parse_args()
     os.makedirs(os.path.join(OUT, "history"), exist_ok=True)
+    if a.only:
+        mc = {}
+        try:
+            mc = {r["t"]: r.get("mcap") or 0 for r in json.load(open(os.path.join(OUT, "stocks.json")))}
+        except Exception:
+            pass
+        build_extras(set(a.only.split(",")), mc)
+        return
     t0 = time.time()
     uni = load_universe(); print("universe", len(uni))
     if not uni:
@@ -298,6 +492,8 @@ def main():
     json.dump(rows, open(os.path.join(OUT, "stocks.json"), "w"), separators=(",", ":"))
     json.dump({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "count": len(rows)}, open(os.path.join(OUT, "meta.json"), "w"))
     print("done", len(rows), round(time.time() - t0), "s")
+    if not a.no_extras:
+        build_extras({"earnings", "insider"}, {r["t"]: r.get("mcap") or 0 for r in rows})
 
 
 if __name__ == "__main__":

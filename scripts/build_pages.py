@@ -47,7 +47,20 @@ def head(title, desc, path, extra="", up="../", img=None, kind="website"):
 <meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="{up}assets/style.css">{extra}</head><body>"""
 
 
-def stock_page(s, peers):
+CODES = {"P": "Buy", "S": "Sale", "A": "Award", "M": "Option exercise", "F": "Tax withholding", "G": "Gift", "D": "Disposition", "C": "Conversion", "X": "Option exercise", "J": "Other"}
+
+
+def insider_html(t, rows):
+    """Latest Form 4 rows for one ticker (from data/insider.json), static on the stock page."""
+    if not rows:
+        return ""
+    tr = "".join(f'<tr><td class="l">{e(r.get("td") or "-")}</td><td class="l">{e(r.get("ins", ""))[:40]}</td><td class="l">{e(CODES.get(r.get("code"), r.get("code") or "-"))}</td>'
+                 f'<td>{big(r.get("sh"))}</td><td>{n(r.get("px"))}</td><td>{("$" + big(r["val"])) if r.get("val") else "-"}</td><td><a href="{e(r["url"])}" rel="noopener" target="_blank">SEC</a></td></tr>' for r in rows[:5])
+    return (f'<div class="panel"><h2 style="font-size:16px;margin:0 0 6px">Recent insider transactions</h2><div style="overflow-x:auto"><table class="grid mini"><tr><th class="l">Traded</th><th class="l">Insider</th><th class="l">Type</th><th>Shares</th><th>Price</th><th>Value</th><th>Filing</th></tr>{tr}</table></div>'
+            f'<p class="muted" style="font-size:12px">From SEC Form 4 filings. <a href="../insider.html?t={e(t)}">More insider trades</a></p></div>')
+
+
+def stock_page(s, peers, ins=""):
     t, nm = s["t"], s.get("n", s["t"])
     sc = s.get("sc")
     title = f"{t} Stock Price, Chart, TickrScore & Fundamentals - {nm} | {NAME}"
@@ -88,6 +101,7 @@ def stock_page(s, peers):
   <div class="ad"></div>
   <div class="panel"><div class="kv" id="kv">{kv}</div></div>
   <div class="panel"><h2 style="font-size:16px;margin:0 0 6px">About {t}</h2><p>{about}</p></div>
+  {ins}
   <div class="panel"><b>Peers in <span id="indn">{e(s.get('ind', ''))}</span></b><table class="grid mini" id="peers"><tr><th>Ticker</th><th class="l">Company</th><th>Mkt Cap</th><th>P/E</th><th>Price</th></tr>{pr}</table></div>
 </main>
 <script>window.TICKER = {json.dumps(t)};</script><script src="../assets/common.js"></script><script src="../assets/quote.js"></script></body></html>"""
@@ -211,13 +225,22 @@ def main():
         by_ind.setdefault(s.get("ind"), []).append(s)
     for v in by_ind.values():
         v.sort(key=lambda x: -(x.get("mcap") or 0))
+    ins = {}
+    try:
+        for r in json.load(open(os.path.join(PUB, "data", "insider.json"))).get("rows", []):
+            ins.setdefault(r.get("t"), []).append(r)
+        for v in ins.values():
+            v.sort(key=lambda r: (r.get("td") or "", r.get("val") or 0), reverse=True)
+    except (OSError, ValueError):
+        pass
     for s in rows:
         peers = [x for x in by_ind.get(s.get("ind"), []) if x["t"] != s["t"]][:8]
-        open(os.path.join(PUB, "stock", f"{slug(s['t'])}.html"), "w", encoding="utf-8").write(stock_page(s, peers))
+        open(os.path.join(PUB, "stock", f"{slug(s['t'])}.html"), "w", encoding="utf-8").write(stock_page(s, peers, insider_html(s["t"], ins.get(s["t"]))))
     posts, cats = blog()
     trust = pages()
     today = dt.date.today().isoformat()
     urls = [("", "1.0", "daily"), ("screener.html", "0.9", "daily"), ("map.html", "0.8", "daily"), ("groups.html", "0.6", "daily"),
+            ("insider.html", "0.7", "daily"), ("calendar.html", "0.7", "daily"), ("watchlist.html", "0.5", "monthly"), ("portfolio.html", "0.5", "monthly"),
             ("blog/", "0.7", "weekly"), ("pricing.html", "0.4", "monthly")]
     urls += [(f"{sl}.html", "0.3", "monthly") for sl in trust]
     urls += [(f"blog/category/{c}/", "0.5", "weekly") for c in cats]
