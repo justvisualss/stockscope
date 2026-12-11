@@ -1,0 +1,43 @@
+<!-- title: Stock Heat Maps Explained: How to Read a Market Map -->
+<!-- description: How a stock market heat map works: box size shows market cap, color shows price change, and sectors are grouped together. Learn to read one in a minute. -->
+<!-- date: 2026-12-11 -->
+<!-- category: technical-analysis -->
+<!-- image: stock-heat-map.webp -->
+<!-- alt: Trading chart with green and red price bars on a monitor -->
+<!-- credit: Photo: <a href="https://www.pexels.com/photo/financial-trading-chart-on-a-monitor-screen-38808472/" rel="noopener">Pexels</a>, Pexels License -->
+<p><strong>A stock heat map shows the whole market as a grid of boxes: each box is a stock, its size shows how big the company is, and its color shows how much the price moved.</strong> In one glance you can see whether the market is broadly up or down and which sectors are driving it.</p>
+<figure><img src="../assets/blog/tickrscan-heat-map-screenshot.webp" alt="TickrScan heat map of the 500 largest US stocks grouped by sector, with red boxes for losses and green boxes for gains" width="1168" height="590" loading="lazy"><figcaption>The TickrScan heat map, 1-day view of the 500 largest US stocks. Screenshot from tickrscan.xyz.</figcaption></figure>
+<h2>The three things a heat map encodes</h2>
+<table><tr><th>Visual</th><th>Meaning on TickrScan</th></tr>
+<tr><td>Box size</td><td>Market capitalization. Bigger company, bigger box.</td></tr>
+<tr><td>Box color</td><td>Price change for the selected period. Green for gains, red for losses; stronger color means a bigger move.</td></tr>
+<tr><td>Grouping</td><td>Stocks are nested by sector, then industry, so related companies sit together.</td></tr></table>
+<p>This layout is called a treemap. It is useful because it is weighted by size, like major indexes. A 5% drop in a company worth trillions affects the market far more than a 5% drop in a small company, and the map shows that visually.</p>
+<h2>How to read a heat map in four steps</h2>
+<ol>
+<li><strong>Check the overall color.</strong> Mostly green is a broad rally; mostly red is a broad decline; a patchwork is a mixed day.</li>
+<li><strong>Look at the biggest boxes.</strong> The largest companies drive cap-weighted indexes. If they are red while most small boxes are green, the index can fall even though most stocks rose.</li>
+<li><strong>Compare sectors.</strong> When a whole sector is one color, the move is probably about the sector (for example interest rates or oil prices), not one company.</li>
+<li><strong>Spot outliers.</strong> A bright green box in a red sector often means company-specific news. That is a reason to look, not to act.</li>
+</ol>
+<h2>Changing the time period</h2>
+<p>TickrScan's map lets you switch the color between 1 day, 1 week, 1 month, 3 months, 6 months, 1 year and year-to-date. Short periods show noise and news reactions. Longer periods show which areas of the market have been leading or lagging. You can also choose how many stocks to include: the largest 500, 1,000 or 2,000.</p>
+<h2>What a heat map does not tell you</h2>
+<ul>
+<li><strong>Why</strong> prices moved. You need news or filings for that.</li>
+<li><strong>Valuation or quality.</strong> A green box can be an expensive stock; a red box can be a cheap one.</li>
+<li><strong>Real-time moves</strong> on TickrScan. The map uses end-of-day data.</li>
+</ul>
+<p>A practical routine: glance at the heat map to see the day's story, then use the <a href="../screener.html">screener</a> to find stocks that match your own criteria inside the sectors that caught your eye.</p>
+<h2>Frequently asked questions</h2>
+<div class="faq">
+<h3>Why is one company's box so large?</h3>
+<p>Because box size follows market capitalization, and a few companies are worth far more than the rest.</p>
+<h3>Is a heat map technical analysis?</h3>
+<p>It is a market visualization. It shows price performance, which is the raw material of technical analysis, but it has no indicators or signals.</p>
+</div>
+<p><a class="btn" href="../map.html">Open the TickrScan heat map</a></p>
+<h2>Sources</h2>
+<ul class="sources">
+<li>Investor.gov (SEC), <a href="https://www.investor.gov/introduction-investing/investing-basics/glossary/market-capitalization" rel="noopener">Market Capitalization</a></li>
+</ul>

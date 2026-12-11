@@ -1,0 +1,72 @@
+<!-- title: Stock Screener Filters Explained: Market Cap, Volume, P/E and More -->
+<!-- description: What the most common stock screener filters mean, from market cap and volume to P/E, growth, ROE, debt and RSI, with sensible starting settings and pitfalls. -->
+<!-- date: 2026-12-11 -->
+<!-- category: stock-screening -->
+<!-- image: stock-screener-filters.webp -->
+<!-- alt: Financial market chart with price bars displayed on a screen -->
+<!-- credit: Photo: <a href="https://www.pexels.com/photo/financial-market-chart-display-on-screen-38892298/" rel="noopener">Pexels</a>, Pexels License -->
+<p><strong>Stock screener filters fall into four groups: size and trading activity, valuation, business quality, and price trend.</strong> Knowing what each filter measures, and what it misses, is the difference between a useful shortlist and a misleading one.</p>
+<p>The filter names below match the <a href="../screener.html">TickrScan screener</a>, which has more than 70 filters. These are the ones most people use.</p>
+<h2>1. Size and trading activity</h2>
+<h3>Market capitalization</h3>
+<p>Market cap is the share price multiplied by the number of shares outstanding, as defined by the SEC's Investor.gov. It tells you how big the company is in the stock market. TickrScan groups it into size bands:</p>
+<table><tr><th>Band</th><th>Market cap</th></tr>
+<tr><td>Mega</td><td>$200 billion and up</td></tr><tr><td>Large</td><td>$10 to $200 billion</td></tr><tr><td>Mid</td><td>$2 to $10 billion</td></tr>
+<tr><td>Small</td><td>$300 million to $2 billion</td></tr><tr><td>Micro</td><td>$50 to $300 million</td></tr><tr><td>Nano</td><td>Under $50 million</td></tr></table>
+<p>These bands are common conventions, not official definitions; different sources draw the lines slightly differently. Smaller companies can grow faster but tend to be more volatile and less widely covered.</p>
+<h3>Average volume</h3>
+<p>Average volume is how many shares trade per day on average. Higher volume usually means it is easier to buy or sell without moving the price. A filter such as "Average Volume over 500K" removes thinly traded stocks.</p>
+<h3>Relative volume</h3>
+<p>Relative volume compares today's volume with the average. A value of 2 means twice the normal trading. Spikes often follow news, so relative volume is a signal to look closer, not a verdict.</p>
+<h2>2. Valuation</h2>
+<h3>P/E (price-to-earnings)</h3>
+<p>The P/E ratio divides the share price by earnings per share. Investor.gov describes it as a way to gauge whether a price is high or low compared with the past or with other companies. On TickrScan, P/E uses the latest fiscal year's diluted EPS from SEC filings and is shown only when earnings are positive, so a P/E filter also removes loss-making companies.</p>
+<p><strong>Pitfall:</strong> a low P/E can mean a bargain or a business in decline. Compare P/E within the same industry, because normal levels differ widely between, say, utilities and software.</p>
+<h3>P/S, P/B and Price/Free Cash Flow</h3>
+<ul>
+<li><strong>P/S</strong> compares market value with revenue. Useful when earnings are negative or unusually low.</li>
+<li><strong>P/B</strong> compares market value with book value (equity). Often used for banks and asset-heavy firms.</li>
+<li><strong>Price/Free Cash Flow</strong> compares market value with the cash the business generates after capital spending. Cash is harder to flatter with accounting choices than earnings.</li>
+</ul>
+<h3>Dividend yield</h3>
+<p>Annual dividends divided by price. A very high yield can be a warning that the market expects a cut, so pair it with the payout ratio.</p>
+<h2>3. Business quality</h2>
+<table><tr><th>Filter</th><th>What it measures</th><th>A common starting point</th></tr>
+<tr><td>Sales Growth (last FY)</td><td>Revenue change vs the prior fiscal year</td><td>Over 5%</td></tr>
+<tr><td>EPS Growth (last FY)</td><td>Earnings per share change vs the prior year</td><td>Over 10%</td></tr>
+<tr><td>Return on Equity</td><td>Net income ÷ shareholders' equity</td><td>Over 15%</td></tr>
+<tr><td>Net Profit Margin</td><td>Net income ÷ revenue</td><td>Over 10%</td></tr>
+<tr><td>Current Ratio</td><td>Current assets ÷ current liabilities</td><td>Over 1.2</td></tr>
+<tr><td>LT Debt/Equity</td><td>Long-term debt ÷ equity</td><td>Under 1</td></tr></table>
+<p>These starting points are the same thresholds used in <a href="tickrscore-explained.html">TickrScore</a>. They are reasonable defaults, not rules that fit every industry. Banks, for example, naturally carry high leverage, and fast-growing software firms may have low current profits.</p>
+<p><strong>Pitfall:</strong> growth from a tiny or unusual base year can look huge. Check the multi-year growth filters (3 and 5 years) as well.</p>
+<h2>4. Price trend and momentum</h2>
+<ul>
+<li><strong>20, 50 and 200-day SMA:</strong> the percentage the price sits above or below its simple moving average. "Price above SMA200" is a common long-term uptrend check.</li>
+<li><strong>RSI (14):</strong> a momentum gauge from 0 to 100. Traditionally above 70 is called overbought and below 30 oversold.</li>
+<li><strong>Performance:</strong> price change over a week, month, quarter, half year, year or year-to-date.</li>
+<li><strong>52-Week High/Low:</strong> how far the price is from its yearly extremes.</li>
+</ul>
+<p>Learn more in <a href="rsi-sma-pe-explained.html">Moving Averages and RSI Explained</a>.</p>
+<h2>How to combine filters well</h2>
+<ol>
+<li>Use one or two filters per group, not ten from one group.</li>
+<li>Add a size or volume filter first to remove stocks that are hard to trade.</li>
+<li>Check the result count after each filter.</li>
+<li>Remember that every filter uses past data. None of them measure the future.</li>
+</ol>
+<h2>Frequently asked questions</h2>
+<div class="faq">
+<h3>Which filter is most important?</h3>
+<p>There isn't one. It depends on your idea. Most screens benefit from a size filter plus one valuation and one quality filter.</p>
+<h3>Why does a stock have no P/E?</h3>
+<p>On TickrScan, P/E is blank when the latest annual EPS is zero or negative, or when the data is missing.</p>
+</div>
+<h2>Sources</h2>
+<ul class="sources">
+<li>Investor.gov (SEC), <a href="https://www.investor.gov/introduction-investing/investing-basics/glossary/market-capitalization" rel="noopener">Market Capitalization</a></li>
+<li>Investor.gov (SEC), <a href="https://www.investor.gov/introduction-investing/investing-basics/glossary/price-earnings-pe-ratio" rel="noopener">Price-earnings (P/E) Ratio</a></li>
+<li>Investor.gov (SEC), <a href="https://www.investor.gov/introduction-investing/investing-basics/glossary/earnings-share" rel="noopener">Earnings Per Share</a></li>
+<li>FINRA, <a href="https://www.finra.org/investors/investing/investment-products/stocks/evaluating-stocks" rel="noopener">Evaluating Stocks</a></li>
+<li>Fidelity, <a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/RSI" rel="noopener">Relative Strength Index (RSI)</a></li>
+</ul>

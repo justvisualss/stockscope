@@ -33,7 +33,7 @@ const scoreLabel = (v) => (v == null ? "" : v >= 70 ? "Strong" : v >= 50 ? "Fair
 const fmtScore = (v) => (v == null ? '<span class="muted">-</span>' : `<span class="sc sc-${scoreLabel(v).toLowerCase()}">${v}</span>`);
 
 function header(active) {
-  const links = [["index.html", "Home"], ["screener.html", "Screener"], ["map.html", "Maps"], ["groups.html", "Groups"], ["blog/index.html", "Learn"], ["pricing.html", "Pro"]];
+  const links = [["index.html", "Home"], ["screener.html", "Screener"], ["map.html", "Maps"], ["groups.html", "Groups"], ["blog/index.html", "Blog"], ["pricing.html", "Pro"]];
   const h = document.createElement("header");
   h.innerHTML = `<a class="brand" href="${BASE}index.html">${SITE.name}<span>${SITE.accent}</span></a>
   <nav>${links.map(([u, t]) => `<a href="${BASE}${u}" class="${active === u ? "on" : ""}">${t}</a>`).join("")}</nav>
@@ -52,7 +52,7 @@ function header(active) {
   q.addEventListener("keydown", (e) => { if (e.key === "Enter" && q.value.trim()) location.href = stockUrl(q.value.trim()); });
   if (!document.title.includes(SITE.name)) document.title = (document.title ? document.title + " | " : "") + SITE.name + SITE.accent;
   const f = document.createElement("footer");
-  f.innerHTML = `Data is end-of-day and for information only, not investment advice. Sources: Nasdaq, SEC EDGAR, Yahoo Finance. <span id="upd"></span><br><a href="${BASE}about.html">About & Privacy</a> · <a href="${BASE}blog/index.html">Learn</a> · <a href="${BASE}pricing.html">Pro</a>`;
+  f.innerHTML = `Data is end-of-day and for information only, not investment advice. Sources: Nasdaq, SEC EDGAR, Yahoo Finance. <span id="upd"></span><br><a href="${BASE}about.html">About</a> · <a href="${BASE}contact.html">Contact</a> · <a href="${BASE}blog/index.html">Blog</a> · <a href="${BASE}methodology.html">Data & Methodology</a> · <a href="${BASE}editorial-policy.html">Editorial Policy</a> · <a href="${BASE}privacy-policy.html">Privacy</a> · <a href="${BASE}cookie-policy.html">Cookies</a> · <a href="${BASE}terms-of-use.html">Terms</a> · <a href="${BASE}disclaimer.html">Disclaimer</a> · <a href="${BASE}pricing.html">Pro</a>`;
   document.body.append(f);
   loadMeta().then((m) => m.updated && ($("#upd").textContent = "Updated " + m.updated));
   if (SITE.adsenseClient) {

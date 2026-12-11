@@ -1,11 +1,53 @@
-<!-- title: RSI, Moving Averages and P/E Explained Simply -->
-<!-- description: Plain-English meaning of RSI, the 20, 50 and 200-day moving averages, and the P/E ratio, with how to use each in a stock screener. -->
+<!-- title: Moving Averages and RSI Explained for Stock Screening -->
+<!-- description: What simple moving averages (20, 50, 200-day) and RSI(14) measure, how to read overbought and oversold levels, and how to use both in a stock screener. -->
 <!-- date: 2026-12-06 -->
+<!-- updated: 2026-12-11 -->
+<!-- category: technical-analysis -->
+<!-- image: rsi-moving-averages.webp -->
+<!-- alt: Candlestick price chart with moving average lines and volume bars -->
+<!-- credit: Photo: <a href="https://www.pexels.com/photo/dynamic-financial-market-candlestick-chart-display-39638970/" rel="noopener">Pexels</a>, Pexels License -->
+<p><strong>A moving average smooths a stock's price to show its trend, and RSI measures how strong recent price moves have been on a scale of 0 to 100.</strong> Together they answer two simple questions a screener can check across thousands of stocks: is the trend up, and has the stock moved too far, too fast?</p>
+<h2>Simple moving averages (SMA)</h2>
+<p>A simple moving average is the average closing price over a set number of days. It is called "moving" because each day the oldest price drops out and the newest is added, so the line moves along the chart.</p>
+<table><tr><th>Average</th><th>Common use</th></tr>
+<tr><td>20-day</td><td>Short-term trend (about one month of trading)</td></tr>
+<tr><td>50-day</td><td>Intermediate trend</td></tr>
+<tr><td>200-day</td><td>Long-term trend</td></tr></table>
+<p>Fidelity's technical analysis education describes 200-period averages as common proxies for long-term trends and 50-period averages as gauges of intermediate trends. A rising average suggests an uptrend; a falling one suggests a downtrend.</p>
+<h3>Reading price vs its average</h3>
+<p>On TickrScan, the SMA filters show how far the price is above or below each average, in percent. For example, "Price 10% above SMA200" means the stock trades 10% higher than its 200-day average.</p>
+<ul>
+<li><strong>Price above the 200-day:</strong> the long-term trend is generally up. This is one of the ten TickrScore checks.</li>
+<li><strong>Price far above the 20-day:</strong> the stock has run up quickly in the short term.</li>
+<li><strong>Price below the 50-day but above the 200-day:</strong> a pullback within a longer uptrend. The "Pullback in Uptrend" combo screen looks for this pattern.</li>
+</ul>
 <h2>RSI (Relative Strength Index)</h2>
-<p>RSI measures how fast a price has moved over the last 14 trading days, on a scale of 0 to 100. Above 70 is called <b>overbought</b>: the stock has risen fast and may cool off. Below 30 is <b>oversold</b>: it has fallen fast and may bounce. RSI alone is not a buy or sell signal; combine it with quality, as in the <a href="../screener.html?s=oversoldq">Oversold Quality</a> screen.</p>
-<h2>Moving averages (SMA 20, 50, 200)</h2>
-<p>A simple moving average is the average closing price over the last N days. The 20-day shows the short-term trend, the 50-day the medium trend and the 200-day the long-term trend. A price above its 200-day average is in a long-term uptrend. A dip below the 20-day while still above the 200-day is a classic <a href="../screener.html?s=pullback">pullback in an uptrend</a>.</p>
-<h2>P/E ratio</h2>
-<p>Price-to-earnings is the share price divided by earnings per share. A P/E of 20 means you pay $20 for every $1 of yearly profit. Lower can mean cheaper, but compare within the same industry: software companies usually trade at higher P/E than banks. A negative or missing P/E means the company lost money.</p>
-<h2>Putting them together</h2>
-<p>A sensible starting point: profitable (P/E between 0 and 25), long-term trend up (price above SMA 200), and not overheated (RSI under 70). That is close to what <a href="tickrscore-explained.html">TickrScore</a> checks, plus growth, margins and debt.</p>
+<p>RSI was developed by J. Welles Wilder. It compares the average size of up days with the average size of down days over a period, usually 14 trading days, and turns the result into a number between 0 and 100.</p>
+<table><tr><th>RSI (14)</th><th>Traditional reading</th></tr>
+<tr><td>Above 70</td><td>Overbought: prices rose strongly and quickly</td></tr>
+<tr><td>30 to 70</td><td>Neutral range</td></tr>
+<tr><td>Below 30</td><td>Oversold: prices fell strongly and quickly</td></tr></table>
+<p>These levels are guides, not triggers. Fidelity notes that during strong trends RSI can stay overbought or oversold for long periods, and that the 70/30 levels can be adjusted for a given stock.</p>
+<h3>How TickrScan calculates RSI</h3>
+<p>TickrScan computes RSI (14) from daily closing prices using Wilder's smoothing method, after each trading day's close. TickrScore counts RSI between 35 and 70 as a pass: momentum that is neither collapsing nor overheated.</p>
+<h2>Using SMA and RSI together in a screener</h2>
+<table><tr><th>Idea</th><th>Filters</th></tr>
+<tr><td>Healthy uptrend, not overheated</td><td>Price above SMA200, RSI between 40 and 65</td></tr>
+<tr><td>Quality company that sold off</td><td>RSI under 35, plus profitability filters such as ROE over 15%</td></tr>
+<tr><td>Strong momentum</td><td>Price above SMA50 and SMA200, Performance (Quarter) positive</td></tr></table>
+<p>Technical filters work best combined with fundamentals. A falling stock with an oversold RSI can keep falling if the business is deteriorating.</p>
+<h2>A quick note on P/E</h2>
+<p>P/E is a valuation ratio, not a technical indicator: share price divided by earnings per share. It answers a different question, "how much am I paying for each dollar of profit?" See <a href="stock-screener-filters-explained.html">Stock Screener Filters Explained</a> for P/E and other valuation filters.</p>
+<h2>Frequently asked questions</h2>
+<div class="faq">
+<h3>Is a stock above its 200-day average a buy signal?</h3>
+<p>No. It only says the long-term trend has been up. Trends end, and it says nothing about the business or its valuation.</p>
+<h3>Why is my RSI different from another site's?</h3>
+<p>Sites can use different smoothing methods, periods or data cut-off times, which produce small differences.</p>
+</div>
+<h2>Sources</h2>
+<ul class="sources">
+<li>Fidelity, <a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/RSI" rel="noopener">Relative Strength Index (RSI)</a></li>
+<li>Fidelity, <a href="https://www.fidelity.com/bin-public/060_www_fidelity_com/documents/learning-center/technical-indicator-deck.pdf" rel="noopener">Technical indicators presentation: Simple Moving Average</a> (PDF)</li>
+<li>Charles Schwab, <a href="https://www.schwab.com/learn/story/identifying-trend-reversals-with-rsi" rel="noopener">Identifying Trend Reversals With RSI</a></li>
+</ul>

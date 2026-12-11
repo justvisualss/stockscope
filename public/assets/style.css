@@ -71,3 +71,6 @@ footer{color:var(--muted);text-align:center;padding:20px;font-size:11px;border-t
 article{max-width:760px;margin:0 auto;font-size:16px;line-height:1.65}article h1{font-size:28px;line-height:1.25;color:#fff}article h2{color:#fff;margin-top:28px}
 article table{border-collapse:collapse}article td,article th{border:1px solid var(--line);padding:5px 8px}
 .ck{list-style:none;padding:0}.ck li{padding:5px 0;border-bottom:1px solid var(--line)}.ck .y{color:var(--up)}.ck .n{color:var(--down)}.ck .u{color:var(--muted)}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#peers{display:block;overflow-x:auto;max-width:100%}

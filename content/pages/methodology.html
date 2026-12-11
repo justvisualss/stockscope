@@ -1,0 +1,35 @@
+<!-- title: Data Sources and Methodology -->
+<!-- description: Where TickrScan's stock data comes from, how often it updates, how ratios, indicators and TickrScore are calculated, and the known limitations. -->
+<!-- date: 2026-12-11 -->
+<p>This page explains exactly where TickrScan's numbers come from and how they are calculated, so you can judge how much to rely on them.</p>
+<h2>Coverage</h2>
+<p>Common stocks and other securities listed on NASDAQ, NYSE and NYSE American, roughly 7,000 tickers. The exact count is shown on the screener.</p>
+<h2>Update schedule</h2>
+<p>Data is <strong>end-of-day, not real-time</strong>. Our build runs automatically on weekdays at 22:30 UTC, after the US market close, and the "Updated" time in the site footer shows the last successful update. Holidays, source outages or failed builds can delay updates.</p>
+<h2>Sources</h2>
+<table><tr><th>Data</th><th>Source</th></tr>
+<tr><td>Ticker list, company name, exchange, sector, industry, country, last price, daily change, volume, market capitalization, IPO year</td><td>Nasdaq public stock screener data</td></tr>
+<tr><td>Daily price history used for charts, performance, moving averages, RSI, volatility, 52-week high/low, beta, average volume</td><td>Yahoo Finance daily chart data</td></tr>
+<tr><td>Fundamentals: EPS, revenue, net income, margins, cash flow, assets, liabilities, equity, debt, shares outstanding</td><td>SEC EDGAR XBRL data from companies' annual reports (10-K and similar)</td></tr></table>
+<h2>How key numbers are calculated</h2>
+<ul>
+<li><strong>P/E</strong> = latest price ÷ diluted EPS for the most recent fiscal year in SEC data. Shown only when EPS is positive. This is a fiscal-year P/E, not a trailing-twelve-month P/E, so it can differ from other sites.</li>
+<li><strong>Price/Free Cash Flow</strong> = market cap ÷ (operating cash flow − capital expenditures), shown only when free cash flow is positive.</li>
+<li><strong>Growth</strong> figures compare fiscal years in SEC data (last year, and 3- and 5-year rates where available).</li>
+<li><strong>ROE</strong> = net income ÷ shareholders' equity (only when equity is positive). <strong>Current ratio</strong> = current assets ÷ current liabilities.</li>
+<li><strong>Moving averages (20, 50, 200-day)</strong> are simple averages of daily closing prices. Screens use the percent distance between the price and each average.</li>
+<li><strong>RSI (14)</strong> uses J. Welles Wilder's smoothing method on daily closes.</li>
+</ul>
+<h2>TickrScore</h2>
+<p>TickrScore is a transparent checklist, not a forecast. It tests up to 10 rules:</p>
+<ol>
+<li>P/E between 0 and 25</li><li>Price/Free Cash Flow between 0 and 25</li><li>EPS growth over 10% (last fiscal year)</li><li>Sales growth over 5% (last fiscal year)</li><li>Return on equity over 15%</li><li>Net margin over 10%</li><li>Current ratio over 1.2</li><li>Long-term debt/equity under 1</li><li>Price above its 200-day simple moving average</li><li>RSI (14) between 35 and 70</li>
+</ol>
+<p>Score = rules passed ÷ rules with data × 100, rounded. A stock needs data for at least 6 rules to get a score. Labels: 70+ Strong, 50–69 Fair, below 50 Weak. Each stock page shows which rules passed. <a href="blog/tickrscore-explained.html">Read the full TickrScore guide</a>.</p>
+<h2>Known limitations</h2>
+<ul>
+<li>Annual data can be up to a year old between reports, and companies sometimes restate figures.</li>
+<li>Depositary shares, preferred shares, funds and some foreign issuers can show unusual or misleading ratios.</li>
+<li>Source data can contain errors or gaps. Always confirm important numbers in the company's filings on <a href="https://www.sec.gov/edgar/search/" rel="noopener">SEC EDGAR</a>.</li>
+</ul>
+<p>Spotted something wrong? <a href="contact.html">Report a data error</a>.</p>
