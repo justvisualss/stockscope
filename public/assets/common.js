@@ -1,3 +1,7 @@
+// ===== Pro payments: set to the deployed payment server URL. Empty = "payments opening soon" =====
+const WORKER_URL = "";
+const PAY_WALLET = "0x48c0bdc31c91cc108fe0fd7c71ee65003fe44895";
+
 // ===== Site settings: change name / AdSense ID here =====
 const SITE = { name: "Tickr", accent: "Scan", adsenseClient: "" /* e.g. "ca-pub-1234567890" after AdSense approval */ };
 
@@ -144,4 +148,21 @@ function installApp() {
   if (ios && !standalone) { $("#insTxt").textContent = "Tap Share, then 'Add to Home Screen'."; $("#insBtn").hidden = true; setTimeout(() => (bar.hidden = false), 4000); }
   $("#insBtn").onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice; ev = null; bar.hidden = true; };
   $("#insX").onclick = () => { bar.hidden = true; localStorage.setItem("noInstall", Date.now() + 7 * 864e5); };
+}
+
+// ===== Pro status: key saved on this device, re-checked with the payment server at most once per day =====
+// Note: client-side gating on a static site can be bypassed by a determined user.
+async function isPro() {
+  let key; try { key = localStorage.getItem("proKey"); } catch { return false; }
+  if (!key) return false;
+  let c = null; try { c = JSON.parse(localStorage.getItem("proCheck") || "null"); } catch {}
+  const now = Date.now();
+  if (c && c.key === key && now - c.at < 864e5) return !!c.pro && c.exp * 1000 > now;
+  if (!WORKER_URL) return !!(c && c.pro && c.exp * 1000 > now);
+  try {
+    const r = await (await fetch(WORKER_URL.replace(/\/$/, "") + "/check?key=" + encodeURIComponent(key))).json();
+    const pro = !!(r.ok && r.pro);
+    localStorage.setItem("proCheck", JSON.stringify({ key, at: now, pro, exp: r.exp || 0 }));
+    return pro;
+  } catch { return !!(c && c.pro && c.exp * 1000 > now); } // offline: keep last known state
 }

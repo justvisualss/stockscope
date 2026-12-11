@@ -1,0 +1,21 @@
+name = "tickrscan-pay"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# KV namespace for used transaction IDs. Create it with:
+#   npx wrangler kv namespace create TXS
+# then paste the returned id below.
+[[kv_namespaces]]
+binding = "TXS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+ALLOWED_ORIGINS = "https://tickrscan.xyz,https://www.tickrscan.xyz"
+ALLOW_LOCALHOST = "0"
+# Optional: comma-separated RPC lists (first is primary, rest are fallbacks)
+# RPC_BSC = "https://bsc-dataseed.binance.org,https://bsc-rpc.publicnode.com"
+# RPC_BASE = "https://mainnet.base.org,https://base-rpc.publicnode.com"
+# RPC_ETH = "https://ethereum-rpc.publicnode.com,https://eth.llamarpc.com"
+
+# PRO_SECRET is set with `npx wrangler secret put PRO_SECRET` (never commit it).
+# Never set TEST_WALLET in production.

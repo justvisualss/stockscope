@@ -1,14 +1,123 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TickrScan Pro: No Ads, Alerts & Saved Screens</title><meta name="description" content="TickrScan Pro for $4.99 a month: no ads, daily alerts for your screens, saved screens, watchlists and full CSV export."><link rel="canonical" href="https://tickrscan.xyz/pricing.html"><meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="TickrScan Pro: $4.99/month"><meta property="og:description" content="TickrScan Pro for $4.99 a month: no ads, alerts, saved screens and CSV export. Full refund within 7 days of your first payment."><meta property="og:url" content="https://tickrscan.xyz/pricing.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png"><link rel="stylesheet" href="assets/style.css"></head><body>
+<title>TickrScan Pro: No Ads, Alerts & Saved Screens</title><meta name="description" content="TickrScan Pro for $4.99 a month: no ads, daily alerts for your screens, saved screens, watchlists and full CSV export."><link rel="canonical" href="https://tickrscan.xyz/pricing.html"><meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="TickrScan Pro: $4.99/month"><meta property="og:description" content="TickrScan Pro for $4.99 a month: no ads, alerts, saved screens and CSV export. Pay with USDT or USDC."><meta property="og:url" content="https://tickrscan.xyz/pricing.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png"><link rel="stylesheet" href="assets/style.css"></head><body>
+<style>
+.pay [hidden]{display:none!important}
+.pay{margin-top:4px}.pay h2{margin:0 0 4px}.pay .lead{margin:0 0 14px}
+.steps{display:grid;gap:14px}.step{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--soft)}
+.step h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;color:var(--strong)}
+.num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;display:inline-grid;place-items:center;flex:none}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 1 30%;min-width:96px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 8px;cursor:pointer;font-weight:600;font-size:13px;line-height:1.25}
+.seg button small{display:block;font-weight:500;font-size:11px;color:var(--muted)}.seg button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:var(--chip)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}.note{font-size:12px;margin:8px 0 0}.warn{color:#f59e0b}
+.addr{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.qr{width:132px;height:132px;background:#fff;border-radius:8px;padding:6px;flex:none}
+.addr-box{flex:1 1 200px;min-width:0}.addr code{display:block;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:var(--input);border:1px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--strong)}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.amt{font-size:22px;font-weight:800;color:var(--strong)}
+.txin{flex:1 1 220px;min-width:0;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,Consolas,monospace}
+.pay .btn{border-radius:8px;padding:10px 16px}.msg{margin-top:10px;font-size:13px;border-radius:8px;padding:9px 11px}.msg:empty{display:none}
+.msg.ok{background:rgba(34,197,94,.12);color:var(--up)}.msg.err{background:rgba(239,68,68,.12);color:var(--down)}.msg.info{background:var(--chip)}
+.soon{border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center}
+.how ol{padding-left:20px;margin:6px 0}.how li{margin:4px 0}.how ul{padding-left:20px;margin:6px 0}
+</style>
 <main style="max-width:900px">
   <h1>Go Pro</h1>
   <div class="cards">
     <div class="panel"><h2>Free</h2><p>Mobile-first screener, 70+ filters, watchlist and portfolio tracker (saved on your device), insider trades, earnings calendar, combo screens, TickrScore, heat map, charts and fundamentals. Supported by ads.</p><h3>$0</h3></div>
     <div class="panel"><h2>Pro <span class="pro">PRO</span></h2><p>No ads · daily alerts when a stock enters your screen (coming soon) · saved screens · CSV export of every view · supports the site.</p><p style="font-size:28px;font-weight:800;margin:8px 0;color:var(--strong)">$4.99 <span style="font-size:15px;font-weight:600" class="muted">/ month</span></p>
-      <a class="btn" id="buy" href="#" style="font-size:15px;padding:10px 18px">Upgrade for $4.99/month</a>
-      <p class="muted" style="font-size:12px">Cancel anytime. Full refund within 7 days of your first payment. See our <a href="refund-policy.html">Refund Policy</a>. Payments are handled by our third-party payment provider; we never see your full card details.</p></div>
+      <a class="btn" id="buy" href="#pay" style="font-size:15px;padding:10px 18px">Upgrade for $4.99/month</a>
+      <p class="muted" style="font-size:12px">Pay in USDT or USDC. No auto-renewal: each payment adds months, up to 12. See our <a href="refund-policy.html">Refund Policy</a>.</p></div>
   </div>
+
+  <section class="panel pay" id="pay">
+    <h2>Pay with crypto</h2>
+    <p class="muted lead" id="proState">Send USDT or USDC, paste the transaction ID, and Pro unlocks on this device.</p>
+    <div class="soon" id="soon" hidden><b>Payments opening soon.</b><br><span class="muted">Please don't send any funds yet. Check back shortly.</span></div>
+    <div class="steps" id="steps">
+      <div class="step"><h3><span class="num">1</span>Choose network and token</h3>
+        <div class="seg" id="chains" role="group" aria-label="Network">
+          <button type="button" data-chain="bsc" aria-pressed="true">BNB Smart Chain<small>Recommended · low fee</small></button>
+          <button type="button" data-chain="base" aria-pressed="false">Base<small>Recommended · low fee</small></button>
+          <button type="button" data-chain="eth" aria-pressed="false">Ethereum<small>Network fee can be high</small></button>
+        </div>
+        <div class="seg" id="tokens" role="group" aria-label="Token" style="margin-top:8px">
+          <button type="button" data-token="USDT" aria-pressed="true">USDT</button>
+          <button type="button" data-token="USDC" aria-pressed="false">USDC</button>
+        </div>
+        <p class="note muted" id="netNote"></p>
+      </div>
+      <div class="step"><h3><span class="num">2</span>Send the payment</h3>
+        <p style="margin:0 0 10px">Send <span class="amt">4.99</span> <b id="tokLbl">USDT</b> or more on <b id="netLbl">BNB Smart Chain</b>.</p>
+        <div class="addr"><img class="qr" src="assets/pay-qr.svg" alt="QR code of the payment wallet address" width="132" height="132">
+          <div class="addr-box"><span class="muted" style="font-size:12px">Wallet address (same on all three networks)</span><code id="wallet"></code>
+            <div class="row"><button class="btn" type="button" id="copy">Copy address</button></div></div></div>
+        <p class="note muted">Each 4.99 adds one month: 9.98 = 2 months, up to 59.88 = 12 months. Send the token itself, not a different coin.</p>
+      </div>
+      <div class="step"><h3><span class="num">3</span>Verify your transaction</h3>
+        <label for="txid" class="muted" style="font-size:12px">Transaction ID (hash), starts with 0x</label>
+        <div class="row"><input class="txin" id="txid" placeholder="0x..." autocomplete="off" spellcheck="false" inputmode="text"><button class="btn" type="button" id="verify">Verify</button></div>
+        <div class="msg" id="msg" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel how">
+    <h2>How crypto payment works</h2>
+    <ol><li>Pick a network and token above. BNB Smart Chain and Base have the lowest fees.</li>
+      <li>Send 4.99 or more to the wallet address from your own wallet or exchange.</li>
+      <li>Copy the transaction ID from your wallet and press Verify. We check it on the public blockchain once it has a few confirmations (usually under a minute or two).</li>
+      <li>Pro unlocks on this device. Your Pro key is saved in this browser.</li></ol>
+    <p><b class="warn">Important</b></p>
+    <ul><li>Sending on the wrong network or sending a different token can mean the funds are lost for good.</li>
+      <li>Blockchain transfers can't be reversed. On-chain mistakes (wrong network, wrong address, wrong token) are not refundable.</li>
+      <li>Verify within 7 days of sending. Each transaction can be used once.</li>
+      <li>Your network fee is paid by you and is not part of the 4.99.</li></ul>
+    <p class="muted" style="font-size:12px">Questions about a payment? See the <a href="refund-policy.html">Refund Policy</a> or <a href="contact.html">contact us</a>.</p>
+  </section>
 <p class="muted" style="font-size:12px">TickrScan data is end-of-day and for information only, not investment advice.</p></main>
 <script src="assets/common.js"></script>
-<script>header("pricing.html"); const PAY_LINK = ""; if (PAY_LINK) $("#buy").href = PAY_LINK; else $("#buy").onclick = (e) => { e.preventDefault(); alert("Pro is coming soon."); };</script>
+<script>
+header("pricing.html");
+(() => {
+  const NETS = { bsc: ["BNB Smart Chain", "Low fee. Use BEP-20 (BSC) when withdrawing from an exchange."], base: ["Base", "Low fee. Only USDC is accepted on Base."], eth: ["Ethereum", "Network fee can be high on Ethereum. Use ERC-20."] };
+  let chain = "bsc", token = "USDT";
+  $("#wallet").textContent = PAY_WALLET;
+  const sel = (box, attr, v) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset[attr] === v));
+  const paint = () => {
+    const usdt = $('#tokens [data-token="USDT"]'); usdt.disabled = chain === "base";
+    if (chain === "base" && token === "USDT") token = "USDC";
+    sel($("#chains"), "chain", chain); sel($("#tokens"), "token", token);
+    $("#netLbl").textContent = NETS[chain][0]; $("#tokLbl").textContent = token; $("#netNote").textContent = NETS[chain][1];
+    $("#netNote").className = "note " + (chain === "eth" ? "warn" : "muted");
+  };
+  $("#chains").onclick = (e) => { const b = e.target.closest("button"); if (b) { chain = b.dataset.chain; paint(); } };
+  $("#tokens").onclick = (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { token = b.dataset.token; paint(); } };
+  paint();
+  const msg = (t, c) => { const m = $("#msg"); m.textContent = t; m.className = "msg " + (c || ""); };
+  $("#copy").onclick = async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(PAY_WALLET); ok = true; } catch {
+      const t = document.createElement("textarea"); t.value = PAY_WALLET; t.style.position = "fixed"; t.style.opacity = "0"; document.body.append(t); t.select();
+      try { ok = document.execCommand("copy"); } catch {} t.remove(); }
+    const b = $("#copy"); b.textContent = ok ? "Copied ✓" : "Copy failed, select the address"; setTimeout(() => (b.textContent = "Copy address"), 2000);
+  };
+  const showPro = (exp) => { $("#proState").innerHTML = `<b style="color:var(--up)">Pro is active</b> on this device until ${new Date(exp * 1000).toLocaleDateString()}. Paying again adds more months.`; };
+  try { const c = JSON.parse(localStorage.getItem("proCheck") || "null"); if (c && c.pro && c.exp * 1000 > Date.now()) showPro(c.exp); } catch {}
+  if (!WORKER_URL) { $("#soon").hidden = false; $("#steps").hidden = true; $("#buy").textContent = "Payments opening soon"; return; }
+  isPro().then((p) => { if (p) { const c = JSON.parse(localStorage.getItem("proCheck")); showPro(c.exp); } });
+  $("#verify").onclick = async () => {
+    const txid = $("#txid").value.trim();
+    if (!/^0x[0-9a-fA-F]{64}$/.test(txid)) return msg("That doesn't look like a transaction ID. It starts with 0x and has 64 more characters.", "err");
+    const btn = $("#verify"); btn.disabled = true; btn.textContent = "Checking…"; msg("Checking the blockchain…", "info");
+    try {
+      const r = await fetch(WORKER_URL.replace(/\/$/, "") + "/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chain, txid }) });
+      const j = await r.json();
+      if (j.ok) {
+        localStorage.setItem("proKey", j.key);
+        localStorage.setItem("proCheck", JSON.stringify({ key: j.key, at: Date.now(), pro: true, exp: j.exp }));
+        msg(`Payment confirmed: ${j.amount} ${j.token}. Pro is active for ${j.months} month${j.months > 1 ? "s" : ""}.`, "ok"); showPro(j.exp);
+      } else msg(j.message || "Verification failed. Check the network and transaction ID.", "err");
+    } catch { msg("Couldn't reach the payment server. Check your connection and try again.", "err"); }
+    btn.disabled = false; btn.textContent = "Verify";
+  };
+})();
+</script>
 </body></html>
