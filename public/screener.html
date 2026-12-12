@@ -12,6 +12,7 @@
     <select id="order" aria-label="Sort by"></select>
     <select id="dir" aria-label="Sort direction"><option value="-1">High→Low</option><option value="1">Low→High</option></select>
   </div>
+  <div class="saved" id="saved"></div>
   <div class="chips" id="chips"></div>
   <div class="tabs" id="vtabs"></div>
   <div id="cards" class="rcards"></div>
@@ -22,7 +23,6 @@
     <div class="fhead"><b>Filters</b>
       <input id="tick" placeholder="Tickers: AAPL, MSFT" aria-label="Tickers">
       <button class="btn ghost" id="reset">Reset</button>
-      <button class="btn ghost" id="csv">CSV</button>
       <button class="btn" id="fdone">Show results</button>
     </div>
     <div class="tabs" id="ftabs"></div>
@@ -120,11 +120,26 @@ loadStocks().then((data) => {
   }
   $("#pager").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b && !b.disabled) { state.p = +b.dataset.p; draw(); scrollTo(0, 0); } };
   $("#tbl").onclick = (e) => { const th = e.target.closest("th[data-f]"); if (!th) return; const f = th.dataset.f; state.d = state.o === f ? -state.d : (typeof data[0][f] === "string" ? 1 : -1); state.o = f; drawOrder(); run(); };
-  $("#csv").onclick = () => {
-    const cols = VIEWS[state.v];
-    const csv = [cols.map((c) => c[0]).join(",")].concat(rows.map((s) => cols.map(([, f]) => JSON.stringify(s[f] ?? "")).join(","))).join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "screener.csv"; a.click();
-  };
+  csvButton($("#saved"), "screener", () => { const cols = VIEWS[state.v]; return [cols.map((c) => c[0]), rows.map((s) => cols.map(([, f]) => s[f] ?? ""))]; });
+  // ===== Saved screens (Pro): stored in this browser =====
+  const SS = { get: () => { try { return JSON.parse(localStorage.getItem("savedScreens") || "[]"); } catch { return []; } }, set: (a) => localStorage.setItem("savedScreens", JSON.stringify(a)) };
+  const sv = $("#saved"), xb = sv.querySelector(".csvb"), box = document.createElement("span"); box.style.display = "contents"; sv.prepend(box);
+  function drawSaved(pro, mode) {
+    if (!pro) { box.innerHTML = `<a class="btn ghost sm lockb" href="${BASE}pricing.html#mypro" title="Saved screens are part of Pro">${LOCK} Saved screens <span class="pro">PRO</span></a>`; return; }
+    const list = SS.get(), cur = list.findIndex((x) => x.q === location.search);
+    if (mode) { const v = mode === "rename" ? list[cur].n : ""; box.innerHTML = `<input id="ssn" maxlength="40" placeholder="Name this screen" aria-label="Screen name" value="${esc(v)}"><button class="btn sm" id="ssok">${mode === "rename" ? "Rename" : "Save"}</button><button class="btn ghost sm" id="ssx">Cancel</button>`;
+      const inp = $("#ssn"); inp.focus();
+      const ok = () => { const n = inp.value.trim().slice(0, 40); if (!n) return inp.focus(); const a = SS.get(), i = a.findIndex((x) => x.q === location.search);
+        if (mode === "rename" && i >= 0) a[i].n = n; else { if (i >= 0) a.splice(i, 1); a.unshift({ n, q: location.search }); } SS.set(a.slice(0, 50)); drawSaved(true); };
+      $("#ssok").onclick = ok; inp.onkeydown = (e) => { if (e.key === "Enter") ok(); if (e.key === "Escape") drawSaved(true); }; $("#ssx").onclick = () => drawSaved(true); return; }
+    box.innerHTML = `<select id="ss" aria-label="Saved screens"><option value="">${list.length ? `Saved screens (${list.length})` : "No saved screens yet"}</option>${list.map((x, i) => `<option value="${i}" ${i === cur ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select>` +
+      `<button class="btn sm" id="sssave">Save screen</button>` + (cur >= 0 ? `<button class="btn ghost sm" id="ssren">Rename</button><button class="btn ghost sm" id="ssdel">Delete</button>` : "");
+    $("#ss").onchange = (e) => { const x = SS.get()[+e.target.value]; if (x) location.href = location.pathname + x.q; };
+    $("#sssave").onclick = () => drawSaved(true, "save");
+    if (cur >= 0) { $("#ssren").onclick = () => drawSaved(true, "rename"); $("#ssdel").onclick = () => { SS.set(SS.get().filter((x) => x.q !== location.search)); drawSaved(true); }; }
+  }
+  let PRO = false; proP().then((p) => { PRO = p; drawSaved(p); });
+  const _sync = sync; sync = () => { _sync(); if (PRO && !$("#ssn")) drawSaved(true); };
   run();
 });
 </script></body></html>

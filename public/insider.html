@@ -27,7 +27,7 @@ Promise.all([fetch(BASE + "data/insider.json", { cache: "no-cache" }).then((r) =
   function draw() {
     let r = d.rows.filter((x) => (!F.c || x.code === F.c) && (!F.q || x.t === F.q));
     r = r.slice().sort((a, b) => (F.o === "val" ? (b.val || 0) - (a.val || 0) : (b.fd || "").localeCompare(a.fd || "") || (b.val || 0) - (a.val || 0)));
-    $("#cnt").textContent = `${r.length.toLocaleString()} transactions`;
+    F.r = r; $("#cnt").textContent = `${r.length.toLocaleString()} transactions`;
     const v = r.slice(0, F.n); $("#more").hidden = r.length <= F.n;
     $("#state").hidden = r.length > 0; $("#state").textContent = "No transactions match. Try All or another ticker.";
     $("#cards").innerHTML = v.map((x) => `<div class="rc"><div class="r1">${tk(x.t)}${badge(x.code)}<span class="px">$${fmtBig(x.val)}</span></div>
@@ -40,6 +40,7 @@ Promise.all([fetch(BASE + "data/insider.json", { cache: "no-cache" }).then((r) =
   $("#iq").oninput = () => { F.q = $("#iq").value.trim().toUpperCase().replace(".", "-"); F.n = 60; draw(); };
   $("#io").onchange = () => { F.o = $("#io").value; draw(); };
   $("#more").onclick = () => { F.n += 60; draw(); };
+  csvButton($(".bar2"), "insider-trades", () => [["Ticker", "Insider", "Relationship", "Traded", "Filed", "Type", "Shares", "Price", "Value", "Owned After", "Filing URL"], F.r.map((x) => [x.t, x.ins, x.rel, x.td, x.fd, CODES[x.code] || x.code, x.sh, x.px, x.val, x.own, x.url])]);
   draw();
 });
 </script></body></html>

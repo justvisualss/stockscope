@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TickrScan Pro: No Ads, Alerts & Saved Screens</title><meta name="description" content="TickrScan Pro for $4.99 a month: no ads, daily alerts for your screens, saved screens, watchlists and full CSV export."><link rel="canonical" href="https://tickrscan.xyz/pricing.html"><meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="TickrScan Pro: $4.99/month"><meta property="og:description" content="TickrScan Pro for $4.99 a month: no ads, alerts, saved screens and CSV export. Pay with USDT or USDC."><meta property="og:url" content="https://tickrscan.xyz/pricing.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png"><link rel="stylesheet" href="assets/style.css"></head><body>
+<title>TickrScan Pro: No Ads, Saved Screens & CSV Export</title><meta name="description" content="TickrScan Pro for $4.99 a month: no ads, saved screens and CSV export of the screener, ETF, insider, crypto and watchlist views. Screen alerts are coming soon."><link rel="canonical" href="https://tickrscan.xyz/pricing.html"><meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="TickrScan Pro: $4.99/month"><meta property="og:description" content="TickrScan Pro for $4.99 a month: no ads, alerts, saved screens and CSV export. Pay with USDT or USDC."><meta property="og:url" content="https://tickrscan.xyz/pricing.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png"><link rel="stylesheet" href="assets/style.css"></head><body>
 <style>
-.pay [hidden]{display:none!important}
+.pay [hidden],.mypro [hidden]{display:none!important}.mypro{margin:12px 0}.mypro h2{margin:0 0 4px}.mypro .lead{margin:0}.mypro .btn{border-radius:8px;padding:10px 16px}
 .pay{margin-top:4px}.pay h2{margin:0 0 4px}.pay .lead{margin:0 0 14px}
 .steps{display:grid;gap:14px}.step{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--soft)}
 .step h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;color:var(--strong)}
@@ -22,10 +22,20 @@
   <h1>Go Pro</h1>
   <div class="cards">
     <div class="panel"><h2>Free</h2><p>Mobile-first screener, 70+ filters, watchlist and portfolio tracker (saved on your device), insider trades, earnings calendar, combo screens, TickrScore, heat map, charts and fundamentals. Supported by ads.</p><h3>$0</h3></div>
-    <div class="panel"><h2>Pro <span class="pro">PRO</span></h2><p>No ads · daily alerts when a stock enters your screen (coming soon) · saved screens · CSV export of every view · supports the site.</p><p style="font-size:28px;font-weight:800;margin:8px 0;color:var(--strong)">$4.99 <span style="font-size:15px;font-weight:600" class="muted">/ month</span></p>
+    <div class="panel"><h2>Pro <span class="pro">PRO</span></h2><p>No ads · saved screens · CSV export of the screener, ETF, insider, crypto and watchlist views · daily alerts when a stock enters your screen (coming soon) · supports the site.</p><p style="font-size:28px;font-weight:800;margin:8px 0;color:var(--strong)">$4.99 <span style="font-size:15px;font-weight:600" class="muted">/ month</span></p>
       <a class="btn" id="buy" href="#pay" style="font-size:15px;padding:10px 18px">Upgrade for $4.99/month</a>
       <p class="muted" style="font-size:12px">Pay in USDT or USDC. No auto-renewal: each payment adds months, up to 12. See our <a href="refund-policy.html">Refund Policy</a>.</p></div>
   </div>
+
+  <section class="panel mypro" id="mypro">
+    <h2>My Pro</h2>
+    <p id="myState" class="lead muted">Pro isn't active in this browser.</p>
+    <div class="row" id="myKeyRow" hidden><button class="btn ghost" type="button" id="copyKey">Copy my key</button></div>
+    <h3 style="font-size:15px;margin:14px 0 6px">Restore Pro key</h3>
+    <div class="row"><input class="txin" id="rkey" placeholder="Paste your Pro key" autocomplete="off" spellcheck="false" aria-label="Pro key"><button class="btn" type="button" id="rbtn">Restore</button></div>
+    <div class="msg" id="rmsg" role="status" aria-live="polite"></div>
+    <p class="note">Pro is saved in this browser only. To use it on another device or browser, tap <b>Copy my key</b> here, then paste it into <b>Restore Pro key</b> there. Keep your key private: anyone who has it can use your Pro.</p>
+  </section>
 
   <section class="panel pay" id="pay">
     <h2>Pay with crypto</h2>
@@ -64,7 +74,7 @@
     <ol><li>Pick a network and token above. BNB Smart Chain and Base have the lowest fees.</li>
       <li>Send 4.99 or more to the wallet address from your own wallet or exchange.</li>
       <li>Copy the transaction ID from your wallet and press Verify. We check it on the public blockchain once it has a few confirmations (usually under a minute or two).</li>
-      <li>Pro unlocks on this device. Your Pro key is saved in this browser.</li></ol>
+      <li>Pro unlocks in this browser. Use <a href="#mypro">Copy my key</a> to move it to another device.</li></ol>
     <p><b class="warn">Important</b></p>
     <ul><li>Sending on the wrong network or sending a different token can mean the funds are lost for good.</li>
       <li>Blockchain transfers can't be reversed. On-chain mistakes (wrong network, wrong address, wrong token) are not refundable.</li>
@@ -76,6 +86,28 @@
 <script src="assets/common.js"></script>
 <script>
 header("pricing.html");
+function drawMy() {
+  const i = proInfo(), on = i && i.pro && i.exp * 1000 > Date.now();
+  $("#myState").innerHTML = on ? `<b style="color:var(--up)">Pro is active</b> in this browser until <b>${new Date(i.exp * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</b>.`
+    : i && i.exp && i.exp * 1000 <= Date.now() ? `Your Pro key expired on ${new Date(i.exp * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}. Pay again below to add more months.` : "Pro isn't active in this browser. Already paid on another device? Restore your key below.";
+  $("#myKeyRow").hidden = !i;
+}
+drawMy(); proP().then(drawMy);
+$("#copyKey").onclick = async () => {
+  const k = localStorage.getItem("proKey") || ""; let ok = false;
+  try { await navigator.clipboard.writeText(k); ok = true; } catch { const t = document.createElement("textarea"); t.value = k; t.style.position = "fixed"; t.style.opacity = "0"; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove(); }
+  const b = $("#copyKey"); b.textContent = ok ? "Copied ✓" : "Copy failed"; setTimeout(() => (b.textContent = "Copy my key"), 2000);
+};
+$("#rbtn").onclick = async () => {
+  const m = (t, c) => { $("#rmsg").textContent = t; $("#rmsg").className = "msg " + c; }, b = $("#rbtn");
+  if (!$("#rkey").value.trim()) return m("Paste your Pro key first.", "err");
+  b.disabled = true; b.textContent = "Checking…";
+  try { const r = await restoreProKey($("#rkey").value);
+    if (r.pro) { m("Pro restored in this browser.", "ok"); $("#rkey").value = ""; drawMy(); if (!$(".brand .hb")) $(".brand").insertAdjacentHTML("beforeend", '<span class="pro hb">PRO</span>'); }
+    else m(r.reason === "expired" ? "That key has expired. Pay again below to add more months." : "That key isn't valid. Check you copied all of it.", "err");
+  } catch { m("Couldn't reach the server. Check your connection and try again.", "err"); }
+  b.disabled = false; b.textContent = "Restore";
+};
 (() => {
   const NETS = { bsc: ["BNB Smart Chain", "Low fee. Use BEP-20 (BSC) when withdrawing from an exchange."], base: ["Base", "Low fee. Only USDC is accepted on Base."], eth: ["Ethereum", "Network fee can be high on Ethereum. Use ERC-20."] };
   let chain = "bsc", token = "USDT";
@@ -99,7 +131,7 @@ header("pricing.html");
       try { ok = document.execCommand("copy"); } catch {} t.remove(); }
     const b = $("#copy"); b.textContent = ok ? "Copied ✓" : "Copy failed, select the address"; setTimeout(() => (b.textContent = "Copy address"), 2000);
   };
-  const showPro = (exp) => { $("#proState").innerHTML = `<b style="color:var(--up)">Pro is active</b> on this device until ${new Date(exp * 1000).toLocaleDateString()}. Paying again adds more months.`; };
+  const showPro = (exp) => { $("#proState").innerHTML = `<b style="color:var(--up)">Pro is active</b> in this browser until ${new Date(exp * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}. Paying again adds more months.`; };
   try { const c = JSON.parse(localStorage.getItem("proCheck") || "null"); if (c && c.pro && c.exp * 1000 > Date.now()) showPro(c.exp); } catch {}
   if (!WORKER_URL) { $("#soon").hidden = false; $("#steps").hidden = true; $("#buy").textContent = "Payments opening soon"; return; }
   isPro().then((p) => { if (p) { const c = JSON.parse(localStorage.getItem("proCheck")); showPro(c.exp); } });
@@ -113,7 +145,7 @@ header("pricing.html");
       if (j.ok) {
         localStorage.setItem("proKey", j.key);
         localStorage.setItem("proCheck", JSON.stringify({ key: j.key, at: Date.now(), pro: true, exp: j.exp }));
-        msg(`Payment confirmed: ${j.amount} ${j.token}. Pro is active for ${j.months} month${j.months > 1 ? "s" : ""}.`, "ok"); showPro(j.exp);
+        msg(`Payment confirmed: ${j.amount} ${j.token}. Pro is active for ${j.months} month${j.months > 1 ? "s" : ""}.`, "ok"); showPro(j.exp); drawMy();
       } else msg(j.message || "Verification failed. Check the network and transaction ID.", "err");
     } catch { msg("Couldn't reach the payment server. Check your connection and try again.", "err"); }
     btn.disabled = false; btn.textContent = "Verify";

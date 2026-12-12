@@ -5,7 +5,7 @@
 <main><h1 style="font-size:22px;margin:8px 0 4px">My Watchlist</h1>
 <p class="note">Your watchlist is saved only on this device, in this browser. No account needed. Tap ☆ on any stock page or screener result to add it.</p>
 <form class="form panel" id="add" autocomplete="off"><input id="tin" placeholder="Add ticker, e.g. AAPL" aria-label="Ticker to add" style="text-transform:uppercase"><button class="btn">Add</button><span id="msg" class="muted"></span></form>
-<div class="rcards" id="cards"></div><div class="panel tblwrap"><table class="grid" id="tbl"></table></div><div id="empty" class="empty" hidden>Your watchlist is empty. Add a ticker above or tap ☆ on a stock.</div>
+<div class="bar2" id="wbar"></div><div class="rcards" id="cards"></div><div class="panel tblwrap"><table class="grid" id="tbl"></table></div><div id="empty" class="empty" hidden>Your watchlist is empty. Add a ticker above or tap ☆ on a stock.</div>
 <p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
 <script src="assets/common.js"></script>
 <script>
@@ -24,6 +24,7 @@ loadStocks().then((data) => {
   $("#add").onsubmit = (e) => { e.preventDefault(); const t = $("#tin").value.trim().toUpperCase().replace(".", "-");
     if (!t) return; if (!by[t]) { $("#msg").textContent = t + " not found"; return; }
     WL.set([...WL.get(), t]); $("#tin").value = ""; $("#msg").textContent = t + " added"; draw(); };
+  csvButton($("#wbar"), "watchlist", () => [["Ticker", "Company", "Price", "Change %", "P/E", "Market Cap", "TickrScore"], WL.get().map((t) => { const s = by[t] || { t }; return [s.t, s.n, s.price, s.chg, s.pe, s.mcap, s.sc]; })]);
   draw();
 });
 </script></body></html>

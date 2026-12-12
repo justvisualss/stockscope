@@ -113,17 +113,21 @@ function header(active) {
   f.innerHTML = `Data is end-of-day and for information only, not investment advice. Sources: Nasdaq, SEC EDGAR, Yahoo Finance. <span id="upd"></span><br><a href="${BASE}about.html">About</a> · <a href="${BASE}contact.html">Contact</a> · <a href="${BASE}blog/index.html">Blog</a> · <a href="${BASE}methodology.html">Data & Methodology</a> · <a href="${BASE}editorial-policy.html">Editorial Policy</a> · <a href="${BASE}privacy-policy.html">Privacy</a> · <a href="${BASE}cookie-policy.html">Cookies</a> · <a href="${BASE}terms-of-use.html">Terms</a> · <a href="${BASE}refund-policy.html">Refund Policy</a> · <a href="${BASE}disclaimer.html">Disclaimer</a> · <a href="${BASE}pricing.html">Pro</a>`;
   document.body.append(f);
   loadMeta().then((m) => m.updated && ($("#upd").textContent = "Updated " + m.updated));
-  if (SITE.adsenseClient) {
-    const s = document.createElement("script");
-    s.async = true; s.crossOrigin = "anonymous";
-    s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + SITE.adsenseClient;
-    document.head.append(s);
-  }
-  document.querySelectorAll(".ad").forEach((el) => {
-    if (SITE.adsenseClient && !localStorage.getItem("pro")) {
-      el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${SITE.adsenseClient}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } else el.remove();
+  // Ads: only when an AdSense ID is set, and never for Pro users.
+  proP().then((pro) => {
+    if (SITE.adsenseClient && !pro) {
+      const s = document.createElement("script");
+      s.async = true; s.crossOrigin = "anonymous";
+      s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + SITE.adsenseClient;
+      document.head.append(s);
+    }
+    document.querySelectorAll(".ad").forEach((el) => {
+      if (SITE.adsenseClient && !pro) {
+        el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${SITE.adsenseClient}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } else el.remove();
+    });
+    if (pro) { const b = $(".brand", h); if (b && !$(".hb", b)) b.insertAdjacentHTML("beforeend", '<span class="pro hb" title="Pro is active in this browser">PRO</span>'); }
   });
   installApp();
 }
@@ -165,4 +169,32 @@ async function isPro() {
     localStorage.setItem("proCheck", JSON.stringify({ key, at: now, pro, exp: r.exp || 0 }));
     return pro;
   } catch { return !!(c && c.pro && c.exp * 1000 > now); } // offline: keep last known state
+}
+
+// ===== Pro helpers =====
+let _proP = null;
+const proP = () => (_proP ||= isPro()); // one check per page load
+const proInfo = () => { try { const k = localStorage.getItem("proKey"), c = JSON.parse(localStorage.getItem("proCheck") || "null"); return k ? { key: k, exp: (c && c.key === k && c.exp) || keyExp(k), pro: !!(c && c.key === k && c.pro) } : null; } catch { return null; } };
+function keyExp(key) { try { let p = String(key).split(".")[0].replace(/-/g, "+").replace(/_/g, "/"); p += "===".slice((p.length + 3) % 4); return JSON.parse(atob(p)).exp || 0; } catch { return 0; } }
+// Validate a pasted key with the payment server; save it only if it is valid Pro.
+async function restoreProKey(key) {
+  key = String(key || "").trim();
+  if (!key || !key.includes(".")) return { pro: false, reason: "malformed" };
+  const r = await (await fetch(WORKER_URL.replace(/\/$/, "") + "/check?key=" + encodeURIComponent(key))).json();
+  if (r.ok && r.pro) { localStorage.setItem("proKey", key); localStorage.setItem("proCheck", JSON.stringify({ key, at: Date.now(), pro: true, exp: r.exp || keyExp(key) })); _proP = Promise.resolve(true); }
+  return { pro: !!(r.ok && r.pro), exp: r.exp, reason: r.reason };
+}
+const LOCK = '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-1px"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg>';
+function downloadCSV(name, head, rows) {
+  const q = (v) => { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = [head, ...rows].map((r) => r.map(q).join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = name.replace(/\.csv$/, "") + "-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.append(a); a.click(); a.remove();
+}
+// Pro-only "Export CSV" button. get() returns [headerRow, rows]. Free users are sent to the Pro page.
+function csvButton(host, name, get) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost csvb"; b.textContent = "Export CSV"; host.append(b);
+  proP().then((p) => { if (!p) { b.innerHTML = LOCK + ' Export CSV <span class="pro">PRO</span>'; b.title = "CSV export is part of Pro"; b.classList.add("locked"); } });
+  b.onclick = async () => { if (!(await proP())) return (location.href = BASE + "pricing.html#mypro"); const [h, r] = get(); downloadCSV(name, h, r); };
+  return b;
 }

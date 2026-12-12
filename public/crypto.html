@@ -23,7 +23,7 @@ getJ("crypto.json").then((d) => {
   if (!d || !d.rows || !d.rows.length) return upd("Crypto data is updating. Please check back after the next daily update.");
   $("#asof").textContent = "Updated " + d.updated + ".";
   function draw() {
-    let r = st.q ? d.rows.filter((x) => x.s.includes(st.q) || x.n.toUpperCase().includes(st.q)) : d.rows; r = r.slice().sort(cmp(st));
+    let r = st.q ? d.rows.filter((x) => x.s.includes(st.q) || x.n.toUpperCase().includes(st.q)) : d.rows; r = r.slice().sort(cmp(st)); st.r = r;
     $("#state").hidden = r.length > 0; $("#state").textContent = "No coins match your search.";
     $("#cards").innerHTML = r.map((x) => `<div class="rc"><div class="r1"><span class="muted">#${x.r}</span><b>${esc(x.s)}</b><span class="px">${usd(x.p)}</span>${fmtP(x.c)}</div><div class="r2">${esc(x.n)}</div><div class="r3"><span><i>Mkt Cap</i> $${fmtBig(x.m)}</span><span><i>7d</i> ${fmtP(x.w)}</span><span><i>Volume</i> $${fmtBig(x.v)}</span></div></div>`).join("");
     $("#tbl").innerHTML = "<thead><tr>" + thx(st, "r", "#", "l") + thx(st, "n", "Coin", "l") + thx(st, "p", "Price") + thx(st, "c", "24h") + thx(st, "w", "7d") + thx(st, "m", "Market Cap") + thx(st, "v", "24h Volume") + "</tr></thead><tbody>" +
@@ -31,6 +31,7 @@ getJ("crypto.json").then((d) => {
   }
   sortable($("#tbl"), { n: "s" }, st, draw);
   $("#cq").oninput = () => { st.q = $("#cq").value.trim().toUpperCase(); draw(); };
+  csvButton($(".bar2"), "crypto", () => [["Rank", "Symbol", "Coin", "Price USD", "24h %", "7d %", "Market Cap USD", "24h Volume USD"], st.r.map((x) => [x.r, x.s, x.n, x.p, x.c, x.w, x.m, x.v])]);
   draw();
 });
 </script></body></html>

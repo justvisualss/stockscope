@@ -27,7 +27,7 @@ getJ("etfs.json").then((d) => {
   function draw() {
     const q = st.q;
     let r = q ? d.rows.filter((x) => x.t.includes(q) || (x.n || "").toUpperCase().includes(q)) : d.rows;
-    r = r.slice().sort(cmp(st)); $("#cnt").textContent = r.length.toLocaleString("en-US") + " ETFs";
+    r = r.slice().sort(cmp(st)); st.r = r; $("#cnt").textContent = r.length.toLocaleString("en-US") + " ETFs";
     const v = r.slice(0, st.n); $("#more").hidden = r.length <= st.n;
     $("#state").hidden = r.length > 0; $("#state").textContent = "No ETFs match your search.";
     $("#cards").innerHTML = v.map((x) => `<div class="rc"><div class="r1"><b>${esc(x.t)}</b><span class="px">${x.p != null ? "$" + fmtN(x.p) : "-"}</span>${fmtP(x.c)}</div><div class="r2">${esc(x.n)}</div><div class="r3"><span><i>1-year</i> ${fmtP(x.y)}</span></div></div>`).join("");
@@ -38,6 +38,7 @@ getJ("etfs.json").then((d) => {
   $("#eq").oninput = () => { st.q = $("#eq").value.trim().toUpperCase(); st.n = 100; draw(); };
   $("#eo").onchange = () => { const [k, dd] = $("#eo").value.split(":"); st.k = k; st.d = +dd; draw(); };
   $("#more").onclick = () => { st.n += 100; draw(); };
+  csvButton($(".bar2"), "etfs", () => [["Symbol", "Fund", "Price", "Change %", "1-Year %"], st.r.map((x) => [x.t, x.n, x.p, x.c, x.y])]);
   draw();
 });
 </script></body></html>

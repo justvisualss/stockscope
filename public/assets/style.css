@@ -98,3 +98,7 @@ details.more .mm a{color:var(--text);padding:7px 10px;border-radius:6px;font-wei
 table.grid th[data-k]{cursor:pointer;user-select:none}table.grid th[data-k].on{color:var(--accent)}
 #cchart{height:520px}@media(max-width:760px){#cchart{height:380px}}
 #eo{flex:0 1 220px;max-width:220px}@media(min-width:761px) and (max-width:1440px){header{gap:12px}header nav a,details.more summary{padding:6px 6px}.search input{width:190px}}
+
+.brand .hb{color:#111;vertical-align:3px;font-size:9px;letter-spacing:.4px}
+.csvb{margin-left:auto;white-space:nowrap}.csvb.locked,.lockb{color:var(--muted)}.csvb .pro,.lockb .pro{margin-left:2px}
+.saved{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.saved select{flex:1 1 150px;max-width:260px;min-width:0}.saved input{flex:1 1 140px;max-width:220px;min-width:0;padding:6px;font-size:14px;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:4px}.saved .sm{padding:5px 9px;font-size:13px}.saved .msg{font-size:12px}
