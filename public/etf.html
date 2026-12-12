@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETF Screener: Prices, Daily and 1-Year Returns | TickrScan</title><meta name="description" content="Free list of US-listed ETFs with last price, daily % change and 1-year return. Search by symbol or fund name and sort any column. End-of-day data."><link rel="canonical" href="https://tickrscan.xyz/etf.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="ETF Screener: Prices, Daily and 1-Year Returns | TickrScan"><meta property="og:description" content="Free list of US-listed ETFs with last price, daily % change and 1-year return. Search by symbol or fund name and sort any column. End-of-day data."><meta property="og:url" content="https://tickrscan.xyz/etf.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "ETF Screener: Prices, Daily and 1-Year Returns | TickrScan", "url": "https://tickrscan.xyz/etf.html", "description": "Free list of US-listed ETFs with last price, daily % change and 1-year return. Search by symbol or fund name and sort any column. End-of-day data.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">ETF Screener</h1>
+<p class="muted" style="margin-top:0">US-listed exchange-traded funds with end-of-day price, daily change and 1-year return. <span id="asof"></span></p>
+<div class="bar2"><input id="eq" placeholder="Search symbol or fund name" aria-label="Search ETFs" style="flex:1 1 140px;max-width:240px;padding:7px;font-size:14px;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:4px">
+<select id="eo" aria-label="Sort by"><option value="y:-1">Best 1-year return</option><option value="y:1">Worst 1-year return</option><option value="c:-1">Top gainers today</option><option value="c:1">Top losers today</option><option value="t:1">Symbol A-Z</option><option value="p:-1">Highest price</option></select></div>
+<p class="muted" id="cnt"></p>
+<div class="rcards" id="cards"></div><div class="panel tblwrap"><table class="grid" id="tbl"></table></div>
+<div id="state" class="empty" hidden></div><div class="pager"><button class="btn ghost" id="more" hidden>Show more</button></div>
+<p class="muted" style="font-size:12px">Source: Nasdaq ETF screener. Returns are price change only and exclude dividends.</p>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+function sortable(tbl, cols, st, draw) { tbl.onclick = (e) => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; st.d = st.k === k ? -st.d : (cols[k] === "s" ? 1 : -1); st.k = k; draw(); }; }
+const cmp = (st) => (a, b) => { const x = a[st.k], y = b[st.k]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * st.d; };
+const thx = (st, k, l, c = "") => `<th data-k="${k}" class="${c}${st.k === k ? " on" : ""}" aria-sort="${st.k === k ? (st.d > 0 ? "ascending" : "descending") : "none"}">${l}${st.k === k ? (st.d > 0 ? " ▲" : " ▼") : ""}</th>`;
+const getJ = (f) => fetch(BASE + "data/" + f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const upd = (msg) => { $("#state").hidden = false; $("#state").textContent = msg; const w = $(".tblwrap"); if (w) w.hidden = true; };
+
+header("etf.html");
+const st = { k: "y", d: -1, q: "", n: 100 };
+getJ("etfs.json").then((d) => {
+  if (!d || !d.rows || !d.rows.length) return upd("ETF data is updating. Please check back after the next daily update.");
+  $("#asof").textContent = d.asof ? "As of " + d.asof + " ET." : "";
+  function draw() {
+    const q = st.q;
+    let r = q ? d.rows.filter((x) => x.t.includes(q) || (x.n || "").toUpperCase().includes(q)) : d.rows;
+    r = r.slice().sort(cmp(st)); $("#cnt").textContent = r.length.toLocaleString("en-US") + " ETFs";
+    const v = r.slice(0, st.n); $("#more").hidden = r.length <= st.n;
+    $("#state").hidden = r.length > 0; $("#state").textContent = "No ETFs match your search.";
+    $("#cards").innerHTML = v.map((x) => `<div class="rc"><div class="r1"><b>${esc(x.t)}</b><span class="px">${x.p != null ? "$" + fmtN(x.p) : "-"}</span>${fmtP(x.c)}</div><div class="r2">${esc(x.n)}</div><div class="r3"><span><i>1-year</i> ${fmtP(x.y)}</span></div></div>`).join("");
+    $("#tbl").innerHTML = "<thead><tr>" + thx(st, "t", "Symbol", "l") + thx(st, "n", "Fund", "l") + thx(st, "p", "Price") + thx(st, "c", "Change") + thx(st, "y", "1-Year") + "</tr></thead><tbody>" +
+      v.map((x) => `<tr><td class="l"><b>${esc(x.t)}</b></td><td class="l">${esc(x.n)}</td><td>${fmtN(x.p)}</td><td>${fmtP(x.c)}</td><td>${fmtP(x.y)}</td></tr>`).join("") + "</tbody>";
+  }
+  sortable($("#tbl"), { t: "s", n: "s" }, st, draw);
+  $("#eq").oninput = () => { st.q = $("#eq").value.trim().toUpperCase(); st.n = 100; draw(); };
+  $("#eo").onchange = () => { const [k, dd] = $("#eo").value.split(":"); st.k = k; st.d = +dd; draw(); };
+  $("#more").onclick = () => { st.n += 100; draw(); };
+  draw();
+});
+</script></body></html>

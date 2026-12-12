@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market News: SEC, Federal Reserve and BLS Releases | TickrScan</title><meta name="description" content="Latest official market-moving headlines from the SEC, the Federal Reserve and the Bureau of Labor Statistics, with links to each original release."><link rel="canonical" href="https://tickrscan.xyz/news.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="Market News: SEC, Federal Reserve and BLS Releases | TickrScan"><meta property="og:description" content="Latest official market-moving headlines from the SEC, the Federal Reserve and the Bureau of Labor Statistics, with links to each original release."><meta property="og:url" content="https://tickrscan.xyz/news.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Market News: SEC, Federal Reserve and BLS Releases | TickrScan", "url": "https://tickrscan.xyz/news.html", "description": "Latest official market-moving headlines from the SEC, the Federal Reserve and the Bureau of Labor Statistics, with links to each original release.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">Market News</h1>
+<p class="muted" style="margin-top:0">Latest official releases that move markets. Headlines link to the original source; we do not republish articles. <span id="asof"></span></p>
+<div class="bar2"><div class="tabs" id="src" style="margin:0"></div></div>
+<div class="panel"><ul class="nws" id="list"></ul><div id="state" class="empty" hidden></div></div>
+<p class="muted" style="font-size:12px" id="srcs">Sources: U.S. Securities and Exchange Commission press releases, Federal Reserve Board press releases and Bureau of Labor Statistics latest economic indicators, from their public RSS feeds.</p>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+function sortable(tbl, cols, st, draw) { tbl.onclick = (e) => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; st.d = st.k === k ? -st.d : (cols[k] === "s" ? 1 : -1); st.k = k; draw(); }; }
+const cmp = (st) => (a, b) => { const x = a[st.k], y = b[st.k]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * st.d; };
+const thx = (st, k, l, c = "") => `<th data-k="${k}" class="${c}${st.k === k ? " on" : ""}" aria-sort="${st.k === k ? (st.d > 0 ? "ascending" : "descending") : "none"}">${l}${st.k === k ? (st.d > 0 ? " ▲" : " ▼") : ""}</th>`;
+const getJ = (f) => fetch(BASE + "data/" + f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const upd = (msg) => { $("#state").hidden = false; $("#state").textContent = msg; const w = $(".tblwrap"); if (w) w.hidden = true; };
+
+header("news.html");
+let F = "";
+getJ("news.json").then((d) => {
+  if (!d || !d.rows || !d.rows.length) { $("#state").hidden = false; $("#state").textContent = "Headlines are updating. Please check back after the next daily update."; return; }
+  $("#asof").textContent = "Updated " + d.updated + ".";
+  const S = [...new Set(d.rows.map((r) => r.s))];
+  $("#src").innerHTML = `<button data-s="" class="on">All</button>` + S.map((s) => `<button data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  const fd = (s) => { if (!s) return ""; const t = new Date(s.replace("Z", ":00Z")); return isNaN(t) ? "" : t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
+  function draw() { const r = d.rows.filter((x) => !F || x.s === F);
+    $("#list").innerHTML = r.map((x) => `<li><a class="h" href="${esc(x.u)}" rel="noopener nofollow" target="_blank">${esc(x.h)}</a><div class="muted">${esc(x.s)}${x.d ? " · " + fd(x.d) : ""}</div></li>`).join(""); }
+  $("#src").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; F = b.dataset.s; [...$("#src").children].forEach((x) => x.classList.toggle("on", x === b)); draw(); };
+  draw();
+});
+</script></body></html>

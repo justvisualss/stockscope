@@ -212,7 +212,7 @@ def pages():
         upd = f'<p class="meta">Last updated <time datetime="{m["updated"]}">{m["updated"]}</time></p>'
         open(os.path.join(PUB, f"{sl}.html"), "w", encoding="utf-8").write(
             head(m["title"] if NAME in m["title"] else f"{m['title']} | {NAME}", m["description"], f"{sl}.html", '<link rel="stylesheet" href="assets/blog.css">' + f'<script type="application/ld+json">{json.dumps(ld)}</script>', up="") +
-            f'<main class="blog"><article><h1>{e(m.get("h1", m["title"]))}</h1>{upd}{m["body"]}</article></main><script src="assets/common.js"></script><script>header("");</script></body></html>')
+            f'<main class="blog"><article><h1>{e(m.get("h1", m["title"]))}</h1>{upd}{m["body"]}</article></main><script src="assets/common.js"></script><script>header("{sl}.html");</script></body></html>')
         out.append(sl)
     return out
 
@@ -241,7 +241,8 @@ def main():
     today = dt.date.today().isoformat()
     urls = [("", "1.0", "daily"), ("screener.html", "0.9", "daily"), ("map.html", "0.8", "daily"), ("groups.html", "0.6", "daily"),
             ("insider.html", "0.7", "daily"), ("calendar.html", "0.7", "daily"), ("watchlist.html", "0.5", "monthly"), ("portfolio.html", "0.5", "monthly"),
-            ("blog/", "0.7", "weekly"), ("pricing.html", "0.4", "monthly")]
+            ("blog/", "0.7", "weekly"), ("pricing.html", "0.4", "monthly"),
+            ("etf.html", "0.7", "daily"), ("charts.html", "0.7", "daily"), ("crypto.html", "0.7", "daily"), ("forex.html", "0.6", "daily"), ("news.html", "0.6", "daily")]
     urls += [(f"{sl}.html", "0.3", "monthly") for sl in trust]
     urls += [(f"blog/category/{c}/", "0.5", "weekly") for c in cats]
     urls += [(f"blog/{m['slug']}.html", "0.7", "monthly", m["updated"]) for m in posts]

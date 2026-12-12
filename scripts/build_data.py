@@ -425,8 +425,95 @@ def build_earnings(n=10):
     return out
 
 
+# ---------- 6. Phase 2 extras: ETFs (Nasdaq), crypto (CoinGecko), forex (ECB via Frankfurter), news (official RSS) ----------
+def _now():
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _dump(name, obj):
+    json.dump(obj, open(os.path.join(OUT, f"{name}.json"), "w"), separators=(",", ":"))
+
+
+def build_etfs():
+    js = get("https://api.nasdaq.com/api/screener/etf?tableonly=true&download=true", tries=3, timeout=40)
+    d = ((js or {}).get("data") or {})
+    rows = []
+    for r in ((d.get("data") or {}).get("rows") or []):
+        t = (r.get("symbol") or "").strip().upper()
+        if not t:
+            continue
+        x = {"t": t, "n": (r.get("companyName") or "").strip(), "p": num(r.get("lastSalePrice")), "c": num(r.get("percentageChange")), "y": num(r.get("oneYearPercentage"))}
+        if x["c"] is not None:
+            x["c"] = round(x["c"], 2)
+        rows.append({k: v for k, v in x.items() if v not in (None, "")})
+    _dump("etfs", {"updated": _now(), "asof": d.get("dataAsOf"), "ok": bool(rows), "rows": rows})
+    print("etfs rows", len(rows))
+
+
+def build_crypto():
+    rows = None
+    for i in range(4):
+        js = get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&price_change_percentage=24h,7d",
+                 ua="TickrScan/1.0 (+https://tickrscan.xyz; hello@tickrscan.xyz)", tries=2, timeout=30)
+        if isinstance(js, list) and js:
+            rows = js
+            break
+        time.sleep(15 * (i + 1))
+    out = [{k: v for k, v in {"id": c.get("id"), "s": (c.get("symbol") or "").upper(), "n": c.get("name"), "r": c.get("market_cap_rank"), "p": c.get("current_price"),
+            "c": c.get("price_change_percentage_24h"), "w": c.get("price_change_percentage_7d_in_currency"), "m": c.get("market_cap"), "v": c.get("total_volume")}.items() if v is not None}
+           for c in rows or []]
+    _dump("crypto", {"updated": _now(), "ok": bool(out), "rows": out})
+    print("crypto rows", len(out))
+
+
+def build_forex():
+    end = dt.date.today(); start = end - dt.timedelta(days=12)
+    js = get(f"https://api.frankfurter.app/{start}..{end}?from=EUR", tries=3, timeout=30)
+    days = sorted(((js or {}).get("rates") or {}).items())
+    if not days:
+        _dump("forex", {"updated": _now(), "ok": False}); print("forex failed"); return
+    (d1, r1) = days[-1]; (d0, r0) = days[-2] if len(days) > 1 else days[-1]
+    _dump("forex", {"updated": _now(), "ok": True, "date": d1, "prev_date": d0, "base": "EUR", "rates": {"EUR": 1, **r1}, "prev": {"EUR": 1, **r0}})
+    print("forex", d1, "currencies", len(r1) + 1)
+
+
+NEWS_FEEDS = [("SEC", "https://www.sec.gov/news/pressreleases.rss"), ("Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml"),
+              ("BLS", "https://www.bls.gov/feed/bls_latest.rss")]
+
+
+def build_news(per_feed=25):
+    from email.utils import parsedate_to_datetime
+    items, srcs = [], []
+    for name, url in NEWS_FEEDS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": SEC_UA, "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=25) as r:
+                data = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+            root = ET.fromstring(data.lstrip(b"\xef\xbb\xbf").strip())
+            n = 0
+            for it in root.iter("item"):
+                ttl = re.sub(r"\s+", " ", (it.findtext("title") or "")).strip(); link = (it.findtext("link") or "").strip()
+                if not ttl or not link.startswith("http"):
+                    continue
+                try:
+                    when = parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+                except Exception:
+                    when = ""
+                items.append({"h": ttl[:240], "s": name, "d": when, "u": link}); n += 1
+                if n >= per_feed:
+                    break
+            srcs.append(name)
+        except Exception as e:
+            print("news feed failed", name, e, file=sys.stderr)
+    items.sort(key=lambda x: x["d"], reverse=True)
+    _dump("news", {"updated": _now(), "ok": bool(items), "sources": srcs, "rows": items})
+    print("news rows", len(items), srcs)
+
+
 def build_extras(only, mcap_of=None):
-    for name, fn in (("earnings", build_earnings), ("insider", lambda: build_insider(mcap_of))):
+    for name, fn in (("earnings", build_earnings), ("insider", lambda: build_insider(mcap_of)), ("etfs", build_etfs), ("crypto", build_crypto), ("forex", build_forex), ("news", build_news)):
         if name in only:
             try:
                 fn()
@@ -439,7 +526,7 @@ def build_extras(only, mcap_of=None):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--limit", type=int, default=0); ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--min-mcap", type=float, default=0)
-    ap.add_argument("--only", default="", help="comma list: insider,earnings (skip the main stock build)")
+    ap.add_argument("--only", default="", help="comma list: insider,earnings,etfs,crypto,forex,news (skip the main stock build)")
     ap.add_argument("--no-extras", action="store_true")
     a = ap.parse_args()
     os.makedirs(os.path.join(OUT, "history"), exist_ok=True)
@@ -493,7 +580,7 @@ def main():
     json.dump({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "count": len(rows)}, open(os.path.join(OUT, "meta.json"), "w"))
     print("done", len(rows), round(time.time() - t0), "s")
     if not a.no_extras:
-        build_extras({"earnings", "insider"}, {r["t"]: r.get("mcap") or 0 for r in rows})
+        build_extras({"earnings", "insider", "etfs", "crypto", "forex", "news"}, {r["t"]: r.get("mcap") or 0 for r in rows})
 
 
 if __name__ == "__main__":

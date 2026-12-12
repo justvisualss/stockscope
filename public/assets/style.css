@@ -86,3 +86,15 @@ article table{border-collapse:collapse}article td,article th{border:1px solid va
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 #peers{display:block;overflow-x:auto;max-width:100%}
+
+/* Phase 2: nav "More" menu (desktop) */
+details.more{position:relative}details.more summary{list-style:none;cursor:pointer;padding:6px 8px;font-weight:600;border-radius:6px;white-space:nowrap}details.more summary::-webkit-details-marker{display:none}details.more summary::after{content:" ▾";font-size:11px}
+details.more.on summary{color:var(--accent);background:var(--soft)}details.more .mm{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+details.more .mm a{color:var(--text);padding:7px 10px;border-radius:6px;font-weight:600}details.more .mm a:hover,details.more .mm a.on{background:var(--soft);color:var(--accent)}
+@media(min-width:761px){header nav a.xm{display:none}}@media(max-width:760px){details.more{display:none}}
+.cg{font-size:12px}.conv{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.conv input,.conv select{padding:8px;font-size:15px;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:6px;min-width:0}.conv input{flex:1 1 120px;max-width:180px}
+.fxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.fxg .panel{margin:0;padding:12px}.fxg b{display:block;font-size:20px;margin:4px 0}
+.nws{list-style:none;padding:0;margin:0}.nws li{padding:12px 0;border-bottom:1px solid var(--line)}.nws a.h{color:var(--text);font-weight:600;font-size:15px;line-height:1.35}.nws a.h:hover{color:var(--accent)}.nws .muted{font-size:12px;margin-top:4px}
+table.grid th[data-k]{cursor:pointer;user-select:none}table.grid th[data-k].on{color:var(--accent)}
+#cchart{height:520px}@media(max-width:760px){#cchart{height:380px}}
+#eo{flex:0 1 220px;max-width:220px}@media(min-width:761px) and (max-width:1440px){header{gap:12px}header nav a,details.more summary{padding:6px 6px}.search input{width:190px}}

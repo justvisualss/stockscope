@@ -73,6 +73,12 @@ const fmtInt = (v) => (v == null ? "-" : Math.round(v).toLocaleString("en-US"));
 const scoreLabel = (v) => (v == null ? "" : v >= 70 ? "Strong" : v >= 50 ? "Fair" : "Weak");
 const fmtScore = (v) => (v == null ? '<span class="muted">-</span>' : `<span class="sc sc-${scoreLabel(v).toLowerCase()}">${v}</span>`);
 
+// ===== Phase 2 nav extras: inline on mobile, "More" menu on desktop =====
+const MORE_LINKS = [["etf.html", "ETF"], ["charts.html", "Charts"], ["crypto.html", "Crypto"], ["forex.html", "Forex"], ["news.html", "News"], ["help.html", "Help"]];
+const navMore = (active, cls) => MORE_LINKS.map(([u, t]) => `<a href="${BASE}${u}" class="${cls}${active === u ? " on" : ""}"${active === u ? ' aria-current="page"' : ""}>${t}</a>`).join("");
+const navMoreMenu = (active) => `<details class="more${MORE_LINKS.some(([u]) => u === active) ? " on" : ""}"><summary>More</summary><div class="mm">${navMore(active, "")}</div></details>`;
+document.addEventListener("click", (e) => { document.querySelectorAll("details.more[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+
 function header(active) {
   const links = [["index.html", "Home"], ["screener.html", "Screener"], ["map.html", "Maps"], ["groups.html", "Groups"], ["insider.html", "Insider"], ["calendar.html", "Calendar"],
     ["watchlist.html", "Watchlist"], ["portfolio.html", "Portfolio"], ["blog/index.html", "Blog"], ["pricing.html", "Pro"]];
@@ -80,7 +86,7 @@ function header(active) {
   const ms = marketStatus();
   h.innerHTML = `<a class="brand" href="${BASE}index.html">${SITE.name}<span>${SITE.accent}</span></a>
   <div class="hx"><span class="mkt ${ms.cls}" id="mkt" title="US market hours (New York time), worked out on your device. TickrScan data is end-of-day."><span class="lbl">US market </span><b>${ms.st}</b> · ${ms.label}</span><button type="button" class="thm" id="thm"></button></div>
-  <nav aria-label="Main">${links.map(([u, t]) => `<a href="${BASE}${u}" class="${active === u ? "on" : ""}"${active === u ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+  <nav aria-label="Main">${links.map(([u, t]) => `<a href="${BASE}${u}" class="${active === u ? "on" : ""}"${active === u ? ' aria-current="page"' : ""}>${t}</a>`).join("")}${navMore(active, "xm")}</nav>${navMoreMenu(active)}
   <div class="search"><input id="q" placeholder="Search ticker or company" autocomplete="off" aria-label="Search ticker or company"><div class="sugg" id="sugg" hidden></div></div>`;
   document.body.prepend(h);
   applyTheme(getTheme());

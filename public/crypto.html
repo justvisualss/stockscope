@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top 100 Cryptocurrencies by Market Cap: Prices and 24h Change | TickrScan</title><meta name="description" content="The 100 largest cryptocurrencies by market cap with price, 24-hour and 7-day change, market cap and volume. Data by CoinGecko, updated daily."><link rel="canonical" href="https://tickrscan.xyz/crypto.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="Top 100 Cryptocurrencies by Market Cap: Prices and 24h Change | TickrScan"><meta property="og:description" content="The 100 largest cryptocurrencies by market cap with price, 24-hour and 7-day change, market cap and volume. Data by CoinGecko, updated daily."><meta property="og:url" content="https://tickrscan.xyz/crypto.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Top 100 Cryptocurrencies by Market Cap: Prices and 24h Change | TickrScan", "url": "https://tickrscan.xyz/crypto.html", "description": "The 100 largest cryptocurrencies by market cap with price, 24-hour and 7-day change, market cap and volume. Data by CoinGecko, updated daily.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">Top 100 Cryptocurrencies</h1>
+<p class="muted" style="margin-top:0">The largest coins by market cap in US dollars. Snapshot taken once a day. <span id="asof"></span></p>
+<div class="bar2"><input id="cq" placeholder="Search coin" aria-label="Search coins" style="flex:1 1 140px;max-width:240px;padding:7px;font-size:14px;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:4px"></div>
+<div class="rcards" id="cards"></div><div class="panel tblwrap"><table class="grid" id="tbl"></table></div><div id="state" class="empty" hidden></div>
+<p class="cg muted">Data by <a href="https://www.coingecko.com/" rel="noopener" target="_blank">CoinGecko</a>. Crypto assets are highly volatile.</p>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+function sortable(tbl, cols, st, draw) { tbl.onclick = (e) => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; st.d = st.k === k ? -st.d : (cols[k] === "s" ? 1 : -1); st.k = k; draw(); }; }
+const cmp = (st) => (a, b) => { const x = a[st.k], y = b[st.k]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * st.d; };
+const thx = (st, k, l, c = "") => `<th data-k="${k}" class="${c}${st.k === k ? " on" : ""}" aria-sort="${st.k === k ? (st.d > 0 ? "ascending" : "descending") : "none"}">${l}${st.k === k ? (st.d > 0 ? " ▲" : " ▼") : ""}</th>`;
+const getJ = (f) => fetch(BASE + "data/" + f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const upd = (msg) => { $("#state").hidden = false; $("#state").textContent = msg; const w = $(".tblwrap"); if (w) w.hidden = true; };
+
+header("crypto.html");
+const st = { k: "r", d: 1, q: "" };
+const usd = (v) => v == null ? "-" : "$" + (v >= 1 ? v.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 }) : v.toPrecision(4));
+getJ("crypto.json").then((d) => {
+  if (!d || !d.rows || !d.rows.length) return upd("Crypto data is updating. Please check back after the next daily update.");
+  $("#asof").textContent = "Updated " + d.updated + ".";
+  function draw() {
+    let r = st.q ? d.rows.filter((x) => x.s.includes(st.q) || x.n.toUpperCase().includes(st.q)) : d.rows; r = r.slice().sort(cmp(st));
+    $("#state").hidden = r.length > 0; $("#state").textContent = "No coins match your search.";
+    $("#cards").innerHTML = r.map((x) => `<div class="rc"><div class="r1"><span class="muted">#${x.r}</span><b>${esc(x.s)}</b><span class="px">${usd(x.p)}</span>${fmtP(x.c)}</div><div class="r2">${esc(x.n)}</div><div class="r3"><span><i>Mkt Cap</i> $${fmtBig(x.m)}</span><span><i>7d</i> ${fmtP(x.w)}</span><span><i>Volume</i> $${fmtBig(x.v)}</span></div></div>`).join("");
+    $("#tbl").innerHTML = "<thead><tr>" + thx(st, "r", "#", "l") + thx(st, "n", "Coin", "l") + thx(st, "p", "Price") + thx(st, "c", "24h") + thx(st, "w", "7d") + thx(st, "m", "Market Cap") + thx(st, "v", "24h Volume") + "</tr></thead><tbody>" +
+      r.map((x) => `<tr><td class="l">${x.r ?? "-"}</td><td class="l"><b>${esc(x.s)}</b> <span class="muted">${esc(x.n)}</span></td><td>${usd(x.p)}</td><td>${fmtP(x.c)}</td><td>${fmtP(x.w)}</td><td>$${fmtBig(x.m)}</td><td>$${fmtBig(x.v)}</td></tr>`).join("") + "</tbody>";
+  }
+  sortable($("#tbl"), { n: "s" }, st, draw);
+  $("#cq").oninput = () => { st.q = $("#cq").value.trim().toUpperCase(); draw(); };
+  draw();
+});
+</script></body></html>

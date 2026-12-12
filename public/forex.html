@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forex Rates and Currency Converter (ECB Reference Rates) | TickrScan</title><meta name="description" content="Major currency pairs and a free currency converter using European Central Bank reference rates, updated once per business day."><link rel="canonical" href="https://tickrscan.xyz/forex.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TickrScan"><meta property="og:title" content="Forex Rates and Currency Converter (ECB Reference Rates) | TickrScan"><meta property="og:description" content="Major currency pairs and a free currency converter using European Central Bank reference rates, updated once per business day."><meta property="og:url" content="https://tickrscan.xyz/forex.html"><meta property="og:image" content="https://tickrscan.xyz/assets/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Forex Rates and Currency Converter (ECB Reference Rates) | TickrScan", "url": "https://tickrscan.xyz/forex.html", "description": "Major currency pairs and a free currency converter using European Central Bank reference rates, updated once per business day.", "isPartOf": {"@type": "WebSite", "name": "TickrScan", "url": "https://tickrscan.xyz/"}}</script><link rel="stylesheet" href="assets/style.css"></head><body>
+<main><h1 style="font-size:22px;margin:8px 0 4px">Forex Rates and Currency Converter</h1>
+<p class="muted" style="margin-top:0">ECB reference rates, updated once per business day. <span id="asof"></span></p>
+<div class="fxg" id="grid"></div>
+<h2 style="font-size:18px;margin:20px 0 8px">Currency converter</h2>
+<form class="panel conv" id="cv" onsubmit="return false"><input id="amt" type="number" inputmode="decimal" min="0" step="any" value="100" aria-label="Amount"><select id="from" aria-label="From currency"></select><button type="button" class="btn ghost" id="sw" aria-label="Swap currencies">⇄</button><select id="to" aria-label="To currency"></select><b id="res" style="font-size:18px;width:100%"></b></form>
+<div id="state" class="empty" hidden></div>
+<p class="muted" style="font-size:12px">Source: European Central Bank reference rates via the Frankfurter API. Reference rates are for information only, not trading rates; banks and brokers quote their own prices.</p>
+<p class="muted" style="font-size:12px">Data is end-of-day and for information only, not investment advice.</p></main>
+<script src="assets/common.js"></script>
+<script>
+function sortable(tbl, cols, st, draw) { tbl.onclick = (e) => { const th = e.target.closest("th[data-k]"); if (!th) return; const k = th.dataset.k; st.d = st.k === k ? -st.d : (cols[k] === "s" ? 1 : -1); st.k = k; draw(); }; }
+const cmp = (st) => (a, b) => { const x = a[st.k], y = b[st.k]; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * st.d; };
+const thx = (st, k, l, c = "") => `<th data-k="${k}" class="${c}${st.k === k ? " on" : ""}" aria-sort="${st.k === k ? (st.d > 0 ? "ascending" : "descending") : "none"}">${l}${st.k === k ? (st.d > 0 ? " ▲" : " ▼") : ""}</th>`;
+const getJ = (f) => fetch(BASE + "data/" + f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const upd = (msg) => { $("#state").hidden = false; $("#state").textContent = msg; const w = $(".tblwrap"); if (w) w.hidden = true; };
+
+header("forex.html");
+const PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY", "USD/CHF", "AUD/USD", "USD/CAD", "NZD/USD", "EUR/GBP", "EUR/JPY", "USD/CNY", "USD/INR", "USD/MXN"];
+getJ("forex.json").then((d) => {
+  if (!d || !d.ok || !d.rates) { $("#cv").hidden = true; return upd("Exchange rates are updating. Please check back after the next daily update."); }
+  $("#asof").textContent = "Rates for " + d.date + (d.prev_date !== d.date ? ", change vs " + d.prev_date : "") + ".";
+  const x = (r, a, b) => r[b] / r[a];
+  const dp = (v) => (v >= 20 ? 2 : 4);
+  $("#grid").innerHTML = PAIRS.filter((p) => { const [a, b] = p.split("/"); return d.rates[a] && d.rates[b]; }).map((p) => { const [a, b] = p.split("/"), v = x(d.rates, a, b), v0 = x(d.prev, a, b), ch = v0 ? (v / v0 - 1) * 100 : null;
+    return `<div class="panel"><span class="muted">${p}</span><b>${v.toFixed(dp(v))}</b>${fmtP(ch)}</div>`; }).join("");
+  const cur = Object.keys(d.rates).sort(); const opt = (s) => cur.map((c) => `<option${c === s ? " selected" : ""}>${c}</option>`).join("");
+  $("#from").innerHTML = opt("USD"); $("#to").innerHTML = opt("EUR");
+  const calc = () => { const a = +$("#amt").value, f = $("#from").value, t = $("#to").value, v = a * x(d.rates, f, t);
+    $("#res").textContent = isFinite(v) && $("#amt").value !== "" ? `${a.toLocaleString("en-US")} ${f} = ${v.toLocaleString("en-US", { maximumFractionDigits: 4 })} ${t}` : ""; };
+  ["amt", "from", "to"].forEach((i) => $("#" + i).addEventListener("input", calc));
+  $("#sw").onclick = () => { const f = $("#from").value; $("#from").value = $("#to").value; $("#to").value = f; calc(); };
+  calc();
+});
+</script></body></html>
