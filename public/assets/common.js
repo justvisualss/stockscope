@@ -198,3 +198,8 @@ function csvButton(host, name, get) {
   b.onclick = async () => { if (!(await proP())) return (location.href = BASE + "pricing.html#mypro"); const [h, r] = get(); downloadCSV(name, h, r); };
   return b;
 }
+
+/* Cloudflare Web Analytics: cookieless, aggregate page views only */
+(function(){ if (location.hostname !== "tickrscan.xyz" && location.hostname !== "www.tickrscan.xyz") return;
+  var s=document.createElement("script"); s.defer=true; s.src="https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon",'{"token": "4d675a78aa6943cd93af27b553353f33"}'); document.head.appendChild(s); })();
