@@ -76,7 +76,7 @@ const FILTERS = [
   { id: "atr", tab: "Technical", label: "Average True Range", field: "atr", opts: [...over([0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]), ...under([0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5])] },
 ];
 
-// Signals (Finviz-style presets)
+// Signals (presets)
 const SIGNALS = {
   "": ["None (all stocks)"],
   gainers: ["Top Gainers", (s) => s.chg > 0, "chg", -1],
