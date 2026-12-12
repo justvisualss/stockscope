@@ -92,7 +92,7 @@ function header(active) {
   <div class="hx"><span class="mkt ${ms.cls}" id="mkt" title="US market hours (New York time), worked out on your device. TickrScan data is end-of-day."><span class="lbl">US market </span><b>${ms.st}</b> · ${ms.label}</span><button type="button" class="thm" id="thm"></button></div>
   <nav aria-label="Main">${links.map(([u, t]) => `<a href="${BASE}${u}" class="${active === u ? "on" : ""}"${active === u ? ' aria-current="page"' : ""}>${t}</a>`).join("")}${navMore(active, "xm")}</nav>${navMoreMenu(active)}
   <div class="search"><input id="q" placeholder="Search ticker or company" autocomplete="off" aria-label="Search ticker or company"><div class="sugg" id="sugg" hidden></div></div>`;
-  document.body.prepend(h);
+  document.body.prepend(h); document.body.classList.add("hd");
   applyTheme(getTheme());
   $("#thm").onclick = () => { const t = getTheme() === "light" ? "dark" : "light"; localStorage.setItem("theme", t); applyTheme(t); document.dispatchEvent(new CustomEvent("theme", { detail: t })); };
   setInterval(() => { const m = marketStatus(), el = $("#mkt"); if (el) { el.className = "mkt " + m.cls; el.innerHTML = `<span class="lbl">US market </span><b>${m.st}</b> · ${m.label}`; } }, 60000);

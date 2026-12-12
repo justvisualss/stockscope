@@ -102,3 +102,10 @@ table.grid th[data-k]{cursor:pointer;user-select:none}table.grid th[data-k].on{c
 .brand .hb{color:#111;vertical-align:3px;font-size:9px;letter-spacing:.4px}
 .csvb{margin-left:auto;white-space:nowrap}.csvb.locked,.lockb{color:var(--muted)}.csvb .pro,.lockb .pro{margin-left:2px}
 .saved{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.saved select{flex:1 1 150px;max-width:260px;min-width:0}.saved input{flex:1 1 140px;max-width:220px;min-width:0;padding:6px;font-size:14px;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:4px}.saved .sm{padding:5px 9px;font-size:13px}.saved .msg{font-size:12px}
+/* SEO/CLS fixes 2026-12-12 */
+.sh{font-size:18px;color:var(--strong);margin:18px 0 6px}.ph{display:inline;font-size:inherit;font-weight:700;margin:0}
+.feat h3{display:block;font-size:inherit;color:var(--strong);margin:0 0 4px}
+.how{max-width:820px;margin:10px 0 18px;line-height:1.6}.how h3{font-size:15px;color:var(--strong);margin:14px 0 4px}.how p{margin:0 0 8px}
+.panel.mp{min-height:330px}
+body:not(.hd){padding-top:48px}
+@media(max-width:760px){body:not(.hd){padding-top:124px}.mkt,footer,footer a{font-size:12px}footer a{display:inline-block;padding:6px 4px}}

@@ -1,5 +1,5 @@
 // TickrScan service worker: app shell cache-first, data network-first (works offline with last data)
-const V = "ts-v6";
+const V = "ts-v7";
 const SHELL = ["./", "index.html", "screener.html", "map.html", "watchlist.html", "portfolio.html", "assets/style.css", "assets/common.js", "assets/filters.js", "assets/quote.js", "assets/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
