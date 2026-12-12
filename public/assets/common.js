@@ -1,5 +1,5 @@
 // ===== Pro payments: set to the deployed payment server URL. Empty = "payments opening soon" =====
-const WORKER_URL = "";
+const WORKER_URL = "https://tickrscan-pay.tickrscan.workers.dev";
 const PAY_WALLET = "0x48c0bdc31c91cc108fe0fd7c71ee65003fe44895";
 
 // ===== Site settings: change name / AdSense ID here =====

@@ -24,3 +24,5 @@ public/data/crypto.json
 public/data/forex.json
 public/data/news.json
 public/help.html
+worker/node_modules/
+worker/.wrangler/

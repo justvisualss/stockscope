@@ -7,15 +7,15 @@ compatibility_date = "2024-11-01"
 # then paste the returned id below.
 [[kv_namespaces]]
 binding = "TXS"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "3f399837019a4ec8bf5f1adad59bb298"
 
 [vars]
 ALLOWED_ORIGINS = "https://tickrscan.xyz,https://www.tickrscan.xyz"
 ALLOW_LOCALHOST = "0"
 # Optional: comma-separated RPC lists (first is primary, rest are fallbacks)
-# RPC_BSC = "https://bsc-dataseed.binance.org,https://bsc-rpc.publicnode.com"
-# RPC_BASE = "https://mainnet.base.org,https://base-rpc.publicnode.com"
-# RPC_ETH = "https://ethereum-rpc.publicnode.com,https://eth.llamarpc.com"
+RPC_BSC = "https://bsc-rpc.publicnode.com,https://bsc-dataseed.binance.org,https://1rpc.io/bnb"
+RPC_BASE = "https://base-rpc.publicnode.com,https://1rpc.io/base,https://mainnet.base.org"
+RPC_ETH = "https://ethereum-rpc.publicnode.com,https://1rpc.io/eth,https://eth.llamarpc.com"
 
 # PRO_SECRET is set with `npx wrangler secret put PRO_SECRET` (never commit it).
 # Never set TEST_WALLET in production.
